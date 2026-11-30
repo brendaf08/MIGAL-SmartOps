@@ -98,6 +98,7 @@ describe('despacho (API real)', () => {
         entrega: 'Completa',
         tipoEntrega: 'envio',
         direccion: expect.any(String),
+        impresa: false,
         lineas: [
           {
             sku: 'CEM-001',
@@ -212,6 +213,68 @@ describe('despacho (API real)', () => {
       'Indicar el motivo de la reimpresión.',
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('registra la primera impresión con POST /guias-despacho/{id}/impresion', async () => {
+    const api = await cargarApiReal();
+    fetchMock.mockResolvedValueOnce(
+      respuesta(guiaApi({ fechaPrimeraImpresion: '2026-11-06T09:20:00-05:00' })),
+    );
+
+    await api.registrarImpresion('31');
+
+    expect(llamada(0)[0]).toBe('/api/v1/guias-despacho/31/impresion');
+    expect(llamada(0)[1]?.method).toBe('POST');
+  });
+
+  it('ofrece las ventas sin guía y las que ya tienen una orden sin salida confirmada', async () => {
+    const api = await cargarApiReal();
+    const venta = (id: string) => ({
+      id,
+      fechaVenta: '2026-11-06T09:00:00-05:00',
+      fechaEntregaRequerida: '2026-11-10',
+      cotizacionId: '1',
+      clienteId: '57',
+      clienteNombre: 'Constructora Los Andes S.A.C.',
+      usuarioResponsableId: '7',
+      estado: 'lista_para_despacho',
+      descuento: 0,
+      subtotal: 0,
+      total: 0,
+      lineas: [],
+      reservas: [],
+    });
+    fetchMock.mockImplementation((url) => {
+      const { pathname } = new URL(url, 'http://localhost');
+      if (pathname === '/api/v1/ventas-pendientes-despacho')
+        return Promise.resolve(respuesta({ items: [], total: 0, page: 1, pageSize: 100 }));
+      if (pathname === '/api/v1/guias-despacho')
+        return Promise.resolve(
+          respuesta({
+            items: [
+              {
+                id: '31',
+                idVenta: '38',
+                cliente: 'Constructora Los Andes S.A.C.',
+                fechaPrimeraImpresion: '2026-11-06T09:20:00-05:00',
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 100,
+          }),
+        );
+      return Promise.resolve(respuesta(venta('38')));
+    });
+
+    const ventas = await api.ventasParaOrden();
+
+    const urlGuias = fetchMock.mock.calls
+      .map(([url]) => new URL(url, 'http://localhost'))
+      .find((url) => url.pathname === '/api/v1/guias-despacho');
+    expect(urlGuias?.searchParams.get('estado')).toBe('preparacion,emitida');
+    expect(ventas).toHaveLength(1);
+    expect(ventas[0]?.orden).toEqual({ id: '31', impresa: true });
   });
 
   it('obtiene los datos imprimibles con la unidad de cada línea y la dirección de entrega', async () => {

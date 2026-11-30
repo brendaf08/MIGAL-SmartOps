@@ -31,7 +31,7 @@ export interface VentaParaOrden {
   direccion: string;
   /** retiro_tienda para un cliente de mostrador; envio para los demás. */
   tipoEntregaSugerido: TipoEntrega;
-  orden?: OrdenDespacho;
+  orden?: Pick<OrdenDespacho, 'id' | 'impresa'>;
 }
 
 const nombreCliente = (clienteId?: string) =>
@@ -47,20 +47,34 @@ interface VentaPendienteApi {
   tipoEntregaSugerido?: TipoEntrega;
 }
 
+/** Guía sin salida confirmada en el listado de la API (GuiaResumen). */
+type GuiaPendienteApi = Pick<GuiaApi, 'id' | 'idVenta' | 'cliente' | 'fechaPrimeraImpresion'>;
+
 /**
- * Ventas con todas sus cantidades reservadas y sin guía emitida. La API no las lista con sus líneas, por lo que se
- * consulta el detalle de cada una. Una venta sin guía no tiene orden todavía.
+ * Ventas sin salida confirmada: las que aún no tienen guía y las que ya la tienen, para advertirlo y ofrecer su
+ * impresión o reimpresión (CU-06, flujo alternativo 1). La API las informa en dos listados sin las líneas de la venta,
+ * por lo que se consulta el detalle de cada una.
  */
 async function ventasParaOrdenReal(): Promise<VentaParaOrden[]> {
-  const pendientes = await paginas<VentaPendienteApi>('/ventas-pendientes-despacho');
-  return Promise.all(
-    pendientes.map(async (p) => ({
+  const [pendientes, guias] = await Promise.all([
+    paginas<VentaPendienteApi>('/ventas-pendientes-despacho'),
+    paginas<GuiaPendienteApi>('/guias-despacho', { estado: 'preparacion,emitida' }),
+  ]);
+  return Promise.all([
+    ...pendientes.map(async (p) => ({
       venta: await obtenerVenta(p.idVenta),
       cliente: p.cliente,
       direccion: p.direccionEntrega,
       tipoEntregaSugerido: p.tipoEntregaSugerido ?? 'envio',
     })),
-  );
+    ...guias.map(async (g) => ({
+      venta: await obtenerVenta(g.idVenta),
+      cliente: g.cliente,
+      direccion: '',
+      tipoEntregaSugerido: 'envio' as const,
+      orden: { id: g.id, impresa: Boolean(g.fechaPrimeraImpresion) },
+    })),
+  ]);
 }
 
 /** Ventas en estado `ListaDespacho`, con o sin orden previa. */
@@ -206,6 +220,23 @@ export const reimprimirOrden = (ordenId: string, motivo: string): Promise<OrdenD
         if (!texto) throw new Error('Indicar el motivo de la reimpresión.');
         REIMPRESIONES.push({ ordenId, motivo: texto });
         return orden;
+      });
+
+/**
+ * Registra la primera impresión de una orden, que no exige motivo. Una orden ya impresa se rechaza: corresponde la
+ * reimpresión con motivo.
+ */
+export const registrarImpresion = (ordenId: string): Promise<void> =>
+  API_REAL
+    ? api
+        .post<GuiaApi>(`/guias-despacho/${encodeURIComponent(ordenId)}/impresion`)
+        .then(() => undefined)
+    : mockRequest<void>(() => {
+        const orden = ORDENES.find((o) => o.id === ordenId);
+        if (!orden) throw new Error('Orden no encontrada');
+        if (orden.impresa)
+          throw new Error('La orden ya se imprimió. Registrar la reimpresión con su motivo.');
+        orden.impresa = true;
       });
 
 /** Datos del documento imprimible: la fecha es la de la venta, porque la orden no registra fecha propia. */

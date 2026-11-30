@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import * as matchers from 'vitest-axe/matchers';
@@ -9,11 +9,17 @@ import { REIMPRESIONES } from './ordenes/api';
 
 expect.extend(matchers);
 
+/** Deja una orden de prueba como ya impresa. */
+const marcarImpresa = (id: string) => {
+  ORDENES.find((o) => o.id === id)!.impresa = true;
+};
+
 /** Quita las órdenes creadas por cada prueba para que no afecten a las siguientes. */
 afterEach(() => {
   window.sessionStorage.clear();
   const i = ORDENES.findIndex((o) => o.id === 'D-0032');
   if (i >= 0) ORDENES.splice(i, 1);
+  ORDENES.forEach((o) => delete o.impresa);
   REIMPRESIONES.length = 0;
   vi.restoreAllMocks();
 });
@@ -68,12 +74,13 @@ describe('Lista de despachos', () => {
   });
 
   it('exige el motivo para reimprimir la orden de una venta que ya la tiene', async () => {
+    marcarImpresa('D-0031');
     renderApp('/despachos', 'Almacenero');
 
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Generar orden de despacho para V-0038' }),
+      await screen.findByRole('button', { name: 'Reimprimir la orden D-0031 de V-0038' }),
     );
-    const dialog = await screen.findByRole('dialog', { name: 'La venta ya tiene la orden D-0031' });
+    const dialog = await screen.findByRole('dialog', { name: 'La orden D-0031 ya se imprimió' });
     expect(dialog).toHaveTextContent('Reimprimir exige una validación adicional');
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Reimprimir orden' }));
@@ -91,6 +98,19 @@ describe('Lista de despachos', () => {
       await screen.findByRole('heading', { level: 1, name: 'Orden de despacho D-0031' }),
     ).toBeInTheDocument();
     expect(REIMPRESIONES).toEqual([{ ordenId: 'D-0031', motivo: 'Impresión dañada' }]);
+  });
+
+  it('ofrece imprimir sin motivo la orden que aún no se ha impreso', async () => {
+    renderApp('/despachos', 'Almacenero');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Imprimir la orden D-0031 de V-0038' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Orden de despacho D-0031' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('permite al Vendedor generar órdenes solo para retiro en tienda', async () => {
@@ -141,13 +161,76 @@ describe('Orden de despacho imprimible', () => {
     }
   });
 
-  it('invoca window.print desde el botón Imprimir', async () => {
+  it('registra la primera impresión sin motivo y después exige la reimpresión', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     renderApp('/despachos/D-0031/imprimir', 'Almacenero');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Imprimir' }));
 
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(ORDENES.find((o) => o.id === 'D-0031')?.impresa).toBe(true);
+    act(() => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reimprimir' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'La orden D-0031 ya se imprimió' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reimprimir orden' }));
+    expect(await within(dialogo).findByText('Indicar el motivo de la reimpresión.')).toBeVisible();
     expect(print).toHaveBeenCalledTimes(1);
+
+    await userEvent.type(
+      within(dialogo).getByRole('textbox', { name: 'Motivo de la reimpresión' }),
+      'Documento dañado',
+    );
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reimprimir orden' }));
+
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(2));
+    expect(REIMPRESIONES).toEqual([{ ordenId: 'D-0031', motivo: 'Documento dañado' }]);
+  });
+
+  it('permite una impresión al llegar con la reimpresión ya registrada desde el listado', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    marcarImpresa('D-0031');
+    renderApp('/despachos', 'Almacenero');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Reimprimir la orden D-0031 de V-0038' }),
+    );
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(
+      within(dialogo).getByRole('textbox', { name: 'Motivo de la reimpresión' }),
+      'Impresión dañada',
+    );
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reimprimir orden' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Imprimir' }));
+    expect(print).toHaveBeenCalledTimes(1);
+    act(() => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+
+    expect(await screen.findByRole('button', { name: 'Reimprimir' })).toBeInTheDocument();
+    expect(REIMPRESIONES).toHaveLength(1);
+  });
+
+  it('no ofrece al Vendedor reimprimir una orden ya impresa', async () => {
+    const orden = ORDENES.find((o) => o.id === 'D-0031')!;
+    orden.tipoEntrega = 'retiro_tienda';
+    orden.impresa = true;
+    renderApp('/despachos/D-0031/imprimir', 'Vendedor');
+
+    expect(
+      await screen.findByText('La reimpresión la registra el Almacenero.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /imprimir/i })).not.toBeInTheDocument();
+    delete orden.tipoEntrega;
+  });
+
+  it('muestra al Administrador el documento sin permitir imprimirlo', async () => {
+    renderApp('/despachos/D-0031/imprimir', 'Administrador');
+
+    expect(await screen.findByText('Documento de consulta')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /imprimir/i })).not.toBeInTheDocument();
   });
 
   it('no tiene violaciones de accesibilidad', async () => {

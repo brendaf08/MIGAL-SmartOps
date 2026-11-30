@@ -113,6 +113,13 @@ export function DespachoPage() {
     puede('operarDespacho') || (orden.tipoEntrega === 'retiro_tienda' && puede('despacharRetiro'));
   const pendiente = orden.estado === 'Emitida';
   const sinReservar = orden.lineas.filter((l) => l.reservado < l.cantidad).length;
+  // La primera impresión es de quien opera el despacho; la reimpresión, del Almacenero.
+  const puedeImprimir = orden.impresa ? puede('operarDespacho') : puedeOperar;
+  const etiquetaImpresion = !puedeImprimir
+    ? 'Ver documento'
+    : orden.impresa
+      ? 'Reimprimir orden'
+      : 'Imprimir orden';
 
   return (
     <>
@@ -133,7 +140,7 @@ export function DespachoPage() {
               variant="default"
               leftSection={<Icon name="print" />}
             >
-              Imprimir orden
+              {etiquetaImpresion}
             </Button>
             {orden.estado === 'SalidaConfirmada' && puedeOperar && (
               <Button

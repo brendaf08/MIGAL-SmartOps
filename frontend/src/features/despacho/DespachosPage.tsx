@@ -1,17 +1,13 @@
-import { Button, Text, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { Button, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { z } from 'zod';
 import { StatusBadge } from '@/components/domain/StatusBadge/StatusBadge';
 import { PageHeader } from '@/components/layout/PageHeader/PageHeader';
 import { Card } from '@/components/ui/Card/Card';
 import { type Column } from '@/components/ui/DataTable/DataTable';
 import { Icon } from '@/components/ui/Icon/Icon';
-import { Modal } from '@/components/ui/Modal/Modal';
 import { QueryTable } from '@/components/ui/QueryTable/QueryTable';
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput';
 import { Tabs } from '@/components/ui/Tabs/Tabs';
@@ -20,11 +16,11 @@ import { listarOrdenes, reservaCompleta } from './api';
 import { GenerarOrdenModal } from './ordenes/GenerarOrdenModal';
 import {
   generarOrden,
-  reimprimirOrden,
   ventasParaOrden,
   type DatosEmision,
   type VentaParaOrden,
 } from './ordenes/api';
+import { ReimpresionModal } from './ordenes/ReimpresionModal';
 import { usePermisos } from '@/features/seguridad/permisos';
 import type { EstadoGuia, OrdenDespacho } from './types';
 
@@ -35,12 +31,6 @@ const PESTANAS: { value: string; label: string; estado: EstadoGuia }[] = [
   { value: 'confirmada', label: 'Salida confirmada', estado: 'SalidaConfirmada' },
   { value: 'entregadas', label: 'Entregadas', estado: 'Entregada' },
 ];
-
-const schemaMotivo = z.object({
-  motivo: z.string().trim().min(1, 'Indicar el motivo de la reimpresión.'),
-});
-
-const FORMULARIO_REIMPRESION = 'formulario-reimpresion';
 
 const columnsOrdenes: Column<OrdenDespacho>[] = [
   { key: 'id', header: 'Orden', mono: true, primary: true },
@@ -81,10 +71,6 @@ export function DespachosPage() {
 
   const ordenes = useQuery({ queryKey: ['ordenes'], queryFn: listarOrdenes });
   const ventas = useQuery({ queryKey: ['ventas-para-orden'], queryFn: ventasParaOrden });
-  const formMotivo = useForm({
-    initialValues: { motivo: '' },
-    validate: zod4Resolver(schemaMotivo),
-  });
 
   const todas = ordenes.data ?? [];
   const pestanaActiva = PESTANAS.find((p) => p.value === pestana) ?? PESTANAS[0]!;
@@ -95,10 +81,7 @@ export function DespachosPage() {
       (!termino || [o.id, o.venta, o.cliente].some((t) => t.toLowerCase().includes(termino))),
   );
 
-  const cerrarSeleccion = () => {
-    setSeleccion(null);
-    formMotivo.reset();
-  };
+  const cerrarSeleccion = () => setSeleccion(null);
 
   const invalidar = () => {
     void queryClient.invalidateQueries({ queryKey: ['ordenes'] });
@@ -123,20 +106,39 @@ export function DespachosPage() {
     },
   });
 
-  const reimprimir = useMutation({
-    mutationFn: (motivo: string) => reimprimirOrden(seleccion!.orden!.id, motivo),
-    onSuccess: (orden) => {
-      cerrarSeleccion();
-      void navigate(`/despachos/${orden.id}/imprimir`);
-    },
-    onError: (e) => {
-      notifications.show({
-        color: 'danger',
-        title: 'No se pudo reimprimir la orden',
-        message: e.message,
-      });
-    },
-  });
+  /** Acción de una venta que ya tiene orden: imprimirla por primera vez o reimprimirla con motivo. */
+  const accionConOrden = (v: VentaParaOrden, orden: NonNullable<VentaParaOrden['orden']>) => {
+    if (!orden.impresa)
+      return (
+        <Button
+          size="sm"
+          variant="default"
+          leftSection={<Icon name="print" size={16} />}
+          aria-label={`Imprimir la orden ${orden.id} de ${v.venta.id}`}
+          onClick={() => void navigate(`/despachos/${orden.id}/imprimir`)}
+        >
+          Imprimir orden
+        </Button>
+      );
+    // La reimpresión es del Almacenero.
+    if (!puede('operarDespacho'))
+      return (
+        <Text size="sm" c="dimmed">
+          La reimpresión la registra el Almacenero
+        </Text>
+      );
+    return (
+      <Button
+        size="sm"
+        variant="default"
+        leftSection={<Icon name="print" size={16} />}
+        aria-label={`Reimprimir la orden ${orden.id} de ${v.venta.id}`}
+        onClick={() => setSeleccion(v)}
+      >
+        Reimprimir orden
+      </Button>
+    );
+  };
 
   const columnsVentas: Column<VentaParaOrden>[] = [
     { key: 'venta', header: 'Venta', mono: true, primary: true, render: (v) => v.venta.id },
@@ -153,17 +155,20 @@ export function DespachosPage() {
           {
             key: 'accion',
             header: 'Acción',
-            render: (v: VentaParaOrden) => (
-              <Button
-                size="sm"
-                variant="default"
-                leftSection={<Icon name="despacho" size={16} />}
-                aria-label={`Generar orden de despacho para ${v.venta.id}`}
-                onClick={() => setSeleccion(v)}
-              >
-                Generar orden de despacho
-              </Button>
-            ),
+            render: (v: VentaParaOrden) =>
+              v.orden ? (
+                accionConOrden(v, v.orden)
+              ) : (
+                <Button
+                  size="sm"
+                  variant="default"
+                  leftSection={<Icon name="despacho" size={16} />}
+                  aria-label={`Generar orden de despacho para ${v.venta.id}`}
+                  onClick={() => setSeleccion(v)}
+                >
+                  Generar orden de despacho
+                </Button>
+              ),
           },
         ]
       : []),
@@ -221,37 +226,16 @@ export function DespachosPage() {
         onSubmit={(datos) => seleccion && generar.mutate({ ventaId: seleccion.venta.id, datos })}
       />
 
-      <Modal
-        open={!!seleccion?.orden}
-        title={`La venta ya tiene la orden ${seleccion?.orden?.id ?? ''}`}
-        size="sm"
+      <ReimpresionModal
+        ordenId={seleccion?.orden?.id ?? null}
         onClose={cerrarSeleccion}
-        persistent={reimprimir.isPending}
-        footer={
-          <>
-            <Button variant="default" onClick={cerrarSeleccion} disabled={reimprimir.isPending}>
-              Cancelar
-            </Button>
-            <Button type="submit" form={FORMULARIO_REIMPRESION} loading={reimprimir.isPending}>
-              Reimprimir orden
-            </Button>
-          </>
-        }
-      >
-        <form
-          id={FORMULARIO_REIMPRESION}
-          noValidate
-          onSubmit={formMotivo.onSubmit((v) => reimprimir.mutate(v.motivo))}
-        >
-          <Text mb="md">Reimprimir exige una validación adicional: indicar el motivo.</Text>
-          <TextInput
-            label="Motivo de la reimpresión"
-            required
-            autoComplete="off"
-            {...formMotivo.getInputProps('motivo')}
-          />
-        </form>
-      </Modal>
+        onRegistrada={(ordenId) => {
+          cerrarSeleccion();
+          void navigate(`/despachos/${ordenId}/imprimir`, {
+            state: { reimpresionRegistrada: true },
+          });
+        }}
+      />
     </>
   );
 }

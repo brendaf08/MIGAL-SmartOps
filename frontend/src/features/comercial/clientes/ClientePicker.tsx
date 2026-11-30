@@ -7,11 +7,8 @@ import { listarClientes } from './api';
 import type { Cliente } from './tipos';
 import classes from './Clientes.module.css';
 
-/** Valor del selector que indica una venta sin cliente identificado. */
-export const SIN_CLIENTE = 'sin-cliente';
-
 export interface ClientePickerProps {
-  /** Código del cliente elegido, `SIN_CLIENTE` o `null` si aún no se elige. */
+  /** Código del cliente elegido o `null` si aún no se elige. */
   value: string | null;
   onChange: (value: string | null) => void;
   error?: string;
@@ -19,28 +16,26 @@ export interface ClientePickerProps {
   bloqueado?: boolean;
 }
 
-const etiqueta = (c: Cliente) =>
-  c.estado === 'Activo'
-    ? `${c.nombre} (${c.documento})`
-    : `${c.nombre} (${c.documento}), inactivo: no se puede seleccionar`;
+const etiqueta = (c: Cliente) => {
+  // Un cliente de mostrador puede no tener documento.
+  const nombre = c.documento ? `${c.nombre} (${c.documento})` : c.nombre;
+  return c.estado === 'Activo' ? nombre : `${nombre}, inactivo: no se puede seleccionar`;
+};
 
 /**
- * Selector de cliente para cotizaciones y ventas. Busca por nombre o documento, ofrece continuar sin cliente
- * y permite registrar un cliente nuevo, que queda seleccionado al guardarse. Los inactivos se muestran
+ * Selector de cliente para cotizaciones y ventas, que exigen un cliente registrado. Busca por nombre o documento y
+ * permite registrar un cliente nuevo, que queda seleccionado al guardarse. Los inactivos se muestran
  * deshabilitados con la causa.
  */
 export function ClientePicker({ value, onChange, error, bloqueado = false }: ClientePickerProps) {
   const query = useQuery({ queryKey: ['clientes'], queryFn: listarClientes });
   const [registrando, setRegistrando] = useState(false);
 
-  const data = [
-    { value: SIN_CLIENTE, label: 'Continuar sin cliente' },
-    ...(query.data ?? []).map((c) => ({
-      value: c.id,
-      label: etiqueta(c),
-      disabled: c.estado === 'Inactivo',
-    })),
-  ];
+  const data = (query.data ?? []).map((c) => ({
+    value: c.id,
+    label: etiqueta(c),
+    disabled: c.estado === 'Inactivo',
+  }));
 
   const seleccionar = (id: string) => {
     onChange(id);

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { descuentoValido, type LineaEditable } from '@/components/ui/LineasEditor/calculos';
 import { tieneLineasSinCobertura, type ModalidadAtencion } from './atencion';
 
-/** Valores del formulario de venta. `cliente` vacío significa que aún no se elige; `SIN_CLIENTE` es una venta sin cliente. */
+/** Valores del formulario de venta. `cliente` vacío significa que aún no se elige; la venta exige uno registrado. */
 export interface VentaFormValues {
   cliente: string | null;
   cotizacionId: string | null;
@@ -36,7 +36,7 @@ export const crearEsquemaVenta = (stock: Readonly<Record<string, number>>) =>
         ctx.addIssue({
           code: 'custom',
           path: ['cliente'],
-          message: 'Elegir el cliente o continuar sin cliente.',
+          message: 'Elegir o registrar un cliente.',
         });
       if (v.lineas.length === 0)
         ctx.addIssue({

@@ -4,23 +4,27 @@ import { axe } from 'vitest-axe';
 import * as matchers from 'vitest-axe/matchers';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
-import { esquemaCotizacion, SIN_CLIENTE } from './cotizaciones/esquema';
+import { CLIENTES } from './clientes/fixtures';
+import { esquemaCotizacion } from './cotizaciones/esquema';
 import { COTIZACIONES } from './fixtures';
 
 expect.extend(matchers);
 
-/** Copia del estado inicial de las cotizaciones de prueba, para restaurarlo tras cada prueba. */
+/** Copia del estado inicial de los datos de prueba, para restaurarlo tras cada prueba. */
 let inicial: typeof COTIZACIONES;
+let clientesIniciales: typeof CLIENTES;
 beforeAll(() => {
   inicial = JSON.parse(JSON.stringify(COTIZACIONES)) as typeof COTIZACIONES;
+  clientesIniciales = JSON.parse(JSON.stringify(CLIENTES)) as typeof CLIENTES;
 });
 
 afterEach(() => {
   window.sessionStorage.clear();
   COTIZACIONES.splice(0, COTIZACIONES.length, ...JSON.parse(JSON.stringify(inicial)));
+  CLIENTES.splice(0, CLIENTES.length, ...JSON.parse(JSON.stringify(clientesIniciales)));
 });
 
-const CLIENTE_ANDES = /^Constructora Los Andes S\.A\.C\., 20456789012$/;
+const CLIENTE_ANDES = /^Constructora Los Andes S\.A\.C\. \(20456789012\)$/;
 const PRODUCTO_CEMENTO = /^CEM-001,/;
 
 /** Elige un cliente del selector; la opción se busca por su nombre completo. */
@@ -128,19 +132,46 @@ describe('Emisión de cotizaciones', () => {
     expect(COTIZACIONES[0]!.id).toBe('COT-0232');
   }, 15000);
 
-  it('emite sin cliente', async () => {
+  it('exige un cliente registrado y no ofrece emitir sin cliente', async () => {
     renderApp('/cotizaciones/nueva', 'Vendedor');
     await screen.findByRole('heading', { level: 1, name: 'Nueva cotización' });
-
-    await elegirCliente('Continuar sin cliente');
     await agregarLinea(PRODUCTO_CEMENTO, '1', '5');
-    await userEvent.click(screen.getByRole('button', { name: 'Emitir cotización' }));
-    await userEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Emitir cotización' }),
-    );
 
-    expect(await screen.findByText('Cotización sin cliente identificado.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Emitir cotización' })).toBeDisabled();
+    expect(
+      screen.getByText('Elegir o registrar un cliente para emitir la cotización.'),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Cliente' }));
+    await screen.findByRole('option', { name: CLIENTE_ANDES, hidden: true });
+    expect(
+      screen.queryByRole('option', { name: 'Continuar sin cliente', hidden: true }),
+    ).not.toBeInTheDocument();
   });
+
+  it('registra un cliente nuevo sin enviar la cotización y lo deja seleccionado', async () => {
+    renderApp('/cotizaciones/nueva', 'Vendedor');
+    await screen.findByRole('heading', { level: 1, name: 'Nueva cotización' });
+    // Con la cotización completa, un envío propagado desde el diálogo abriría la confirmación de emisión.
+    await elegirCliente(CLIENTE_ANDES);
+    await agregarLinea(PRODUCTO_CEMENTO, '1', '5');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar cliente nuevo' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Registrar cliente' });
+    await userEvent.type(within(dialogo).getByRole('textbox', { name: /^Documento/ }), '45871236');
+    await userEvent.type(
+      within(dialogo).getByRole('textbox', { name: /Nombre o razón social/ }),
+      'Cliente de mostrador',
+    );
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Registrar cliente' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
+      timeout: 5000,
+    });
+    expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveValue(
+      'Cliente de mostrador (45871236)',
+    );
+  }, 20000);
 
   it('no permite elegir un cliente inactivo y lo indica', async () => {
     renderApp('/cotizaciones/nueva', 'Vendedor');
@@ -148,17 +179,18 @@ describe('Emisión de cotizaciones', () => {
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Cliente' }));
     const inactivo = await screen.findByRole('option', {
-      name: /Constructora Misti/,
+      name: /Constructora Misti .*inactivo: no se puede seleccionar/,
       hidden: true,
     });
 
     expect(inactivo).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('Los clientes inactivos no se pueden elegir.')).toBeInTheDocument();
   });
 
   it('deshabilita la emisión con un motivo visible cuando no hay líneas', async () => {
     renderApp('/cotizaciones/nueva', 'Vendedor');
     await screen.findByRole('heading', { level: 1, name: 'Nueva cotización' });
+
+    await elegirCliente(CLIENTE_ANDES);
 
     expect(screen.getByRole('button', { name: 'Emitir cotización' })).toBeDisabled();
     expect(
@@ -218,16 +250,17 @@ describe('Emisión de cotizaciones', () => {
     expect(conCantidad.success).toBe(false);
   });
 
-  it('acepta el valor de sin cliente en el esquema', () => {
+  it('rechaza en el esquema una cotización sin cliente', () => {
     const resultado = esquemaCotizacion.safeParse({
-      clienteId: SIN_CLIENTE,
+      clienteId: '',
       lineas: [{ id: 1, sku: 'CEM-001', cantidad: 1, precio: 10 }],
       descuento: 0,
       validezDias: 1,
       formaPago: 'Contado',
       observaciones: '',
     });
-    expect(resultado.success).toBe(true);
+    expect(resultado.success).toBe(false);
+    expect(resultado.error?.issues[0]?.path).toEqual(['clienteId']);
   });
 
   it('cumple la verificación de accesibilidad', async () => {

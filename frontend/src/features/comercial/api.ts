@@ -297,7 +297,7 @@ export const duplicarCotizacion = (id: string, claveIdempotencia: string): Promi
 
 /**
  * Datos capturados en el formulario de cotización. El descuento es una fracción de 0 a 1 (ver `Cotizacion.descuento`).
- * Ausente `clienteId` cuando la cotización se emite sin cliente.
+ * La API exige un cliente; el campo es opcional porque algunos datos simulados no lo tienen.
  */
 export interface DatosCotizacion {
   clienteId?: string;

@@ -2,7 +2,7 @@ import { Button, Select, Stack, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { API_REAL } from '@/api/cliente';
 import { Alert } from '@/components/ui/Alert/Alert';
 import { ConfirmDialog } from '@/components/ui/Modal/ConfirmDialog';
@@ -123,10 +123,16 @@ function ClienteFormulario({
     },
   });
 
-  const enviar = form.onSubmit((valores) => {
+  const guardarCliente = form.onSubmit((valores) => {
     setDuplicado(null);
     guardar.mutate(valores);
   });
+  // El diálogo se monta en un portal, pero React propaga sus eventos al formulario que lo contiene (cotización o
+  // venta): sin detener la propagación, registrar un cliente enviaría también ese formulario.
+  const enviar = (evento: FormEvent<HTMLFormElement>) => {
+    evento.stopPropagation();
+    guardarCliente(evento);
+  };
 
   return (
     <form

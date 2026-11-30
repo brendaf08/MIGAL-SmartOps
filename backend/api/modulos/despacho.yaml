@@ -131,6 +131,13 @@ components:
           anyOf:
             - $ref: ../componentes/esquemas-comunes.yaml#/Identificador
             - type: 'null'
+        fechaPrimeraImpresion:
+          description: >-
+            Marca de la primera impresión de la guía. Nula mientras no se imprima; con valor, toda impresión posterior
+            exige registrar una reimpresión con su motivo.
+          anyOf:
+            - $ref: ../componentes/esquemas-comunes.yaml#/FechaHora
+            - type: 'null'
       example:
         id: "31"
         codigo: D-0031
@@ -660,6 +667,39 @@ paths:
                 $ref: '#/components/schemas/GuiaResultadoSalida'
         '400':
           $ref: ../componentes/errores.yaml#/Error400
+        '401':
+          $ref: ../componentes/errores.yaml#/Error401
+        '403':
+          $ref: ../componentes/errores.yaml#/Error403
+        '404':
+          $ref: ../componentes/errores.yaml#/Error404
+        '409':
+          $ref: ../componentes/errores.yaml#/Error409
+        '500':
+          $ref: ../componentes/errores.yaml#/Error500
+
+  /guias-despacho/{id}/impresion:
+    post:
+      operationId: registrarImpresionGuia
+      tags: [Despacho]
+      summary: Registrar la primera impresión de la guía
+      description: >-
+        Registra la primera impresión de la guía, que no exige motivo (CU-06, paso 7). No admite cuerpo, no modifica el
+        inventario ni el estado de la guía y devuelve 200 con la guía actualizada. Si la guía ya registra su primera
+        impresión, se rechaza con 409 IMPRESION_YA_REGISTRADA y corresponde registrar una reimpresión. Una guía anulada
+        se rechaza con 409 TRANSICION_NO_PERMITIDA. El Vendedor solo imprime guías de retiro en tienda.
+      x-roles: [almacenero, vendedor]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdGuiaRuta'
+      responses:
+        '200':
+          description: Primera impresión registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuiaDespacho'
         '401':
           $ref: ../componentes/errores.yaml#/Error401
         '403':

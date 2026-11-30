@@ -54,30 +54,32 @@ public final class DespachoDtos {
 	/** {@code GuiaResumen}: guía del listado, sin líneas. */
 	public record GuiaResumenDto(String id, String codigo, String idVenta, String codigoVenta, String cliente,
 			String estado, Instant fechaEmision, Instant fechaSalidaReal, Instant fechaEntrega,
-			String usuarioResponsableId) {
+			String usuarioResponsableId, Instant fechaPrimeraImpresion) {
 
 		static GuiaResumenDto de(GuiaDespacho guia) {
 			Venta venta = guia.getVenta();
 			return new GuiaResumenDto(String.valueOf(guia.getId()), guia.getCodigo(), String.valueOf(venta.getId()),
 					venta.getCodigo(), venta.getCliente().getNombreRazonSocial(), guia.getEstado().valor(),
 					guia.getFechaEmision(), guia.getFechaSalidaReal(), guia.getFechaEntrega(),
-					guia.getUsuarioResponsable() == null ? null : String.valueOf(guia.getUsuarioResponsable().getId()));
+					guia.getUsuarioResponsable() == null ? null : String.valueOf(guia.getUsuarioResponsable().getId()),
+					guia.getFechaPrimeraImpresion());
 		}
 	}
 
 	/** {@code GuiaDespacho}: guía con sus líneas y sus ubicaciones de salida. */
 	public record GuiaDespachoDto(String id, String codigo, String idVenta, String codigoVenta, String cliente,
 			String estado, Instant fechaEmision, Instant fechaSalidaReal, Instant fechaEntrega,
-			String usuarioResponsableId, String tipoEntrega, String direccionEntrega, LocalDate fechaDespacho,
-			List<GuiaLineaDto> lineas) {
+			String usuarioResponsableId, Instant fechaPrimeraImpresion, String tipoEntrega, String direccionEntrega,
+			LocalDate fechaDespacho, List<GuiaLineaDto> lineas) {
 
 		public static GuiaDespachoDto de(GuiaDetalle detalle) {
 			GuiaDespacho guia = detalle.guia();
 			GuiaResumenDto resumen = GuiaResumenDto.de(guia);
 			return new GuiaDespachoDto(resumen.id(), resumen.codigo(), resumen.idVenta(), resumen.codigoVenta(),
 					resumen.cliente(), resumen.estado(), resumen.fechaEmision(), resumen.fechaSalidaReal(),
-					resumen.fechaEntrega(), resumen.usuarioResponsableId(), guia.getTipoEntrega().valor(), guia.getDireccionEntrega(),
-					guia.getFechaDespacho(), detalle.lineas().stream().map(GuiaLineaDto::de).toList());
+					resumen.fechaEntrega(), resumen.usuarioResponsableId(), resumen.fechaPrimeraImpresion(),
+					guia.getTipoEntrega().valor(), guia.getDireccionEntrega(), guia.getFechaDespacho(),
+					detalle.lineas().stream().map(GuiaLineaDto::de).toList());
 		}
 	}
 

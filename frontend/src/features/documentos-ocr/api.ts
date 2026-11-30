@@ -136,6 +136,8 @@ interface DetalleApi {
   textoCrudo: string;
   textoCorregido: string | null;
   cantidadLeida: number | null;
+  /** Corrección vigente del usuario; prevalece sobre la cantidad leída. */
+  cantidadCorregida?: number | null;
   idProducto: string | null;
   sku: string | null;
   coincidencias: CoincidenciaApi[];
@@ -167,6 +169,10 @@ const ESTADO_UI: Record<EstadoApi, EstadoDocumento> = {
   validado: 'Validado',
 };
 
+/** Cantidad vigente de una línea: la corregida por el usuario o, sin corrección, la leída por el OCR. */
+const cantidadVigente = (linea: DetalleApi) =>
+  linea.cantidadCorregida ?? linea.cantidadLeida ?? null;
+
 /** Línea de la interfaz: sin producto confirmado, se sugiere la mejor coincidencia del catálogo. */
 const aLinea = (linea: DetalleApi): LineaOcr => {
   const mejor = linea.coincidencias[0];
@@ -178,7 +184,7 @@ const aLinea = (linea: DetalleApi): LineaOcr => {
     texto: linea.textoCorregido ?? linea.textoCrudo,
     sku: linea.sku ?? mejor?.sku ?? '',
     score: linea.idProducto ? (confirmada?.confianza ?? 1) : (mejor?.confianza ?? 0),
-    cantidad: linea.cantidadLeida ?? 0,
+    cantidad: cantidadVigente(linea) ?? 0,
     candidatos: linea.coincidencias.slice(0, 8).map((c) => c.sku),
   };
 };
@@ -238,7 +244,7 @@ const validarDocumentoReal = async (id: string, lineas: LineaOcr[]): Promise<voi
     const cantidad = linea.cantidad > 0 ? linea.cantidad : null;
     const correccion: { idProducto?: string | null; cantidad?: number | null } = {};
     if (idProducto !== previa.idProducto) correccion.idProducto = idProducto;
-    if (cantidad !== (previa.cantidadLeida ?? null)) correccion.cantidad = cantidad;
+    if (cantidad !== cantidadVigente(previa)) correccion.cantidad = cantidad;
     if (Object.keys(correccion).length > 0) {
       await api.put(`/documentos/${id}/detalles/${linea.id}`, correccion);
     }

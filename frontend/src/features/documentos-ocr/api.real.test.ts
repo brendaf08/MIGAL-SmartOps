@@ -140,6 +140,53 @@ describe('documentos OCR con la API real', () => {
     ).rejects.toThrow('Documento ilegible.');
   });
 
+  it('prefiere la cantidad corregida a la leída al consultar el documento', async () => {
+    const { obtenerDocumento } = await import('./api');
+    simularServidor(() => ({
+      cuerpo: {
+        ...documentoApi('validado'),
+        detalles: [detalleApi({ cantidadLeida: 100, cantidadCorregida: 120 })],
+      },
+    }));
+
+    const documento = await obtenerDocumento('31');
+
+    expect(documento.lineas[0]?.cantidad).toBe(120);
+  });
+
+  it('compara con la corrección vigente: permite volver a la cantidad leída', async () => {
+    const { validarDocumento } = await import('./api');
+    const llamadas: PeticionSimulada[] = [];
+    simularServidor((peticion) => {
+      llamadas.push(peticion);
+      if (peticion.url.pathname === '/api/v1/inventario/disponibilidad') {
+        return {
+          cuerpo: {
+            items: [{ productoId: '101', sku: 'CEM-049' }],
+            total: 1,
+            page: 1,
+            pageSize: 100,
+          },
+        };
+      }
+      if (peticion.metodo === 'GET') {
+        return {
+          cuerpo: {
+            ...documentoApi('procesado_ocr'),
+            detalles: [detalleApi({ idProducto: '101', sku: 'CEM-049', cantidadCorregida: 120 })],
+          },
+        };
+      }
+      return { cuerpo: documentoApi('validado') };
+    });
+
+    await validarDocumento('31', [
+      { id: '48', texto: 'CEMENTO', sku: 'CEM-049', score: 0.94, cantidad: 100 },
+    ]);
+
+    expect(llamadas.find((p) => p.metodo === 'PUT')?.cuerpo).toEqual({ cantidad: 100 });
+  });
+
   it('corrige en la API solo las líneas que cambiaron y después valida el documento', async () => {
     const { validarDocumento } = await import('./api');
     const llamadas: PeticionSimulada[] = [];

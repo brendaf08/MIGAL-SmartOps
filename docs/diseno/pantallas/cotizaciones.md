@@ -17,6 +17,7 @@ Número | Cliente | Fecha | Vence | Total | Estado
 - La búsqueda filtra por número de cotización o por nombre de cliente, sin distinguir mayúsculas.
 - La columna "Vence" marca con un triángulo y el texto "vence en N días" las cotizaciones emitidas que vencen en tres días o menos.
 - Una fila abre el detalle de la cotización. El botón "Nueva cotización" abre el formulario de alta.
+- Sin cotizaciones registradas, el listado ofrece registrar la primera. Cuando el filtro o la búsqueda no tienen coincidencias, ofrece quitar los filtros.
 - En teléfono, cada fila se presenta como ficha; la fecha de emisión se omite.
 
 El estado mostrado es el vigente a la fecha de consulta: una cotización emitida cuyo vencimiento ya pasó se presenta como vencida. El vencimiento es inclusivo, de modo que la cotización sigue vigente el día en que vence.
@@ -109,4 +110,4 @@ Las reglas se definen en `cotizaciones/esquema.ts`. El campo de descuento se lim
 
 ## Pruebas
 
-Las pruebas de la pantalla están en `src/features/comercial/cotizaciones.pantallas.test.tsx`. Cubren el filtrado y la búsqueda del listado, la emisión con y sin cliente, la restricción de clientes inactivos, la validación de campos, el límite del descuento, la modificación y la solo lectura, el rechazo y la aceptación, la restricción por rol y la verificación de accesibilidad con `vitest-axe`.
+Las pruebas de la pantalla están en `src/features/comercial/cotizaciones.pantallas.test.tsx`. Cubren el filtrado y la búsqueda del listado, sus estados vacíos, la emisión por el Vendedor y el Administrador, la obligatoriedad y el registro del cliente, la restricción de clientes inactivos, la validación de campos, el límite del descuento, la modificación y la solo lectura, el rechazo y la aceptación, la restricción por rol y la verificación de accesibilidad con `vitest-axe`.

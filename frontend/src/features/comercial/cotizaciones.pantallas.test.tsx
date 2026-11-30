@@ -90,6 +90,41 @@ describe('Lista de cotizaciones', () => {
     expect(screen.queryByText('COT-0231')).not.toBeInTheDocument();
   });
 
+  it('ofrece quitar los filtros cuando ninguna cotización coincide', async () => {
+    renderApp('/cotizaciones', 'Vendedor');
+    await screen.findByText('COT-0231');
+
+    await userEvent.type(screen.getByLabelText('Buscar por número o cliente'), 'no existe');
+    expect(
+      screen.getByRole('heading', { name: 'Ninguna cotización coincide' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
+
+    expect(screen.getByText('COT-0231')).toBeInTheDocument();
+  });
+
+  it('ofrece registrar la primera cotización cuando el módulo está vacío', async () => {
+    COTIZACIONES.splice(0, COTIZACIONES.length);
+    renderApp('/cotizaciones', 'Administrador');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Registrar la primera cotización' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Nueva cotización' }),
+    ).toBeInTheDocument();
+  });
+
+  it.each(['Vendedor', 'Administrador'] as const)(
+    'ofrece la acción Nueva cotización al rol %s',
+    async (rol) => {
+      renderApp('/cotizaciones', rol);
+
+      expect(await screen.findByRole('button', { name: 'Nueva cotización' })).toBeInTheDocument();
+    },
+  );
+
   it('abre el formulario de nueva cotización desde la acción de la página', async () => {
     renderApp('/cotizaciones', 'Vendedor');
 

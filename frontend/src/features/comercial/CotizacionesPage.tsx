@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { StatusBadge } from '@/components/domain/StatusBadge/StatusBadge';
 import { PageHeader } from '@/components/layout/PageHeader/PageHeader';
 import { type Column } from '@/components/ui/DataTable/DataTable';
+import { EmptyState } from '@/components/ui/EmptyState/EmptyState';
 import { Icon } from '@/components/ui/Icon/Icon';
 import { QueryTable } from '@/components/ui/QueryTable/QueryTable';
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput';
@@ -81,17 +82,54 @@ export function CotizacionesPage() {
         (c.cliente?.nombre ?? 'Sin cliente').toLowerCase().includes(texto)),
   );
 
+  const registra = puede('registrarCotizacion');
+  const nuevaCotizacion = () => void navigate('/cotizaciones/nueva');
+
+  // Distingue un módulo sin cotizaciones de un filtro o una búsqueda sin coincidencias.
+  const vacio =
+    todas.length === 0 ? (
+      <EmptyState
+        icon="cotizacion"
+        title="Todavía no hay cotizaciones"
+        description={
+          registra
+            ? 'Registrar la primera con el cliente, los productos y las condiciones.'
+            : 'Las cotizaciones emitidas aparecen en este listado.'
+        }
+        action={
+          registra && (
+            <Button variant="default" onClick={nuevaCotizacion}>
+              Registrar la primera cotización
+            </Button>
+          )
+        }
+      />
+    ) : (
+      <EmptyState
+        title="Ninguna cotización coincide"
+        description="Cambiar la pestaña de estado o la búsqueda."
+        action={
+          <Button
+            variant="default"
+            onClick={() => {
+              setFiltro('todas');
+              setBusqueda('');
+            }}
+          >
+            Quitar filtros
+          </Button>
+        }
+      />
+    );
+
   return (
     <>
       <PageHeader
         title="Cotizaciones"
         description="Cotizaciones emitidas a clientes y su estado."
         actions={
-          puede('registrarCotizacion') && (
-            <Button
-              leftSection={<Icon name="plus" />}
-              onClick={() => void navigate('/cotizaciones/nueva')}
-            >
+          registra && (
+            <Button leftSection={<Icon name="plus" />} onClick={nuevaCotizacion}>
               Nueva cotización
             </Button>
           )
@@ -126,6 +164,7 @@ export function CotizacionesPage() {
             caption="Cotizaciones"
             columns={columns}
             rowKey="id"
+            empty={vacio}
             onRowClick={(c) => void navigate(`/cotizaciones/${c.id}`)}
           />
         </div>

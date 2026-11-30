@@ -1,6 +1,6 @@
 # Pantallas de cotizaciones
 
-Este documento describe las pantallas P17 (lista de cotizaciones) y P18 (formulario de nueva cotización y modificación), y los cambios que el detalle de cotización (`CotizacionPage`) recibe para este flujo. Corresponde a los casos de uso CU-09 y al requerimiento RF-COT-05. El rol responsable es el Vendedor.
+Este documento describe las pantallas P17 (lista de cotizaciones) y P18 (formulario de nueva cotización y modificación), y los cambios que el detalle de cotización (`CotizacionPage`) recibe para este flujo. Corresponde a los casos de uso CU-09 y a los requerimientos RF-COT-01 y RF-COT-05. El Vendedor y el Administrador registran, modifican y duplican cotizaciones (ADR-014).
 
 ## Lista de cotizaciones (P17)
 

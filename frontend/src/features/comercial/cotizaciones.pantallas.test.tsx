@@ -198,6 +198,22 @@ describe('Emisión de cotizaciones', () => {
     ).toBeInTheDocument();
   });
 
+  it('permite al Administrador emitir una cotización', async () => {
+    renderApp('/cotizaciones/nueva', 'Administrador');
+    await screen.findByRole('heading', { level: 1, name: 'Nueva cotización' });
+
+    await elegirCliente(CLIENTE_ANDES);
+    await agregarLinea(PRODUCTO_CEMENTO, '3', '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir cotización' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Emitir cotización' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Cotización COT-0232' }),
+    ).toBeInTheDocument();
+  }, 20000);
+
   it('valida el precio y la validez antes de emitir', async () => {
     renderApp('/cotizaciones/nueva', 'Vendedor');
     await screen.findByRole('heading', { level: 1, name: 'Nueva cotización' });
@@ -389,8 +405,14 @@ describe('Aceptación y rechazo desde el detalle', () => {
     renderApp('/cotizaciones/COT-0231', 'Administrador');
 
     expect(await screen.findByRole('button', { name: 'Registrar rechazo' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modificar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Registrar aceptación' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Modificar' })).not.toBeInTheDocument();
+  });
+
+  it('permite al Administrador duplicar una cotización vencida', async () => {
+    renderApp('/cotizaciones/COT-0229', 'Administrador');
+
+    expect(await screen.findByRole('button', { name: 'Duplicar cotización' })).toBeInTheDocument();
   });
 
   it('ofrece validar la viabilidad al Administrador y no convertir en venta', async () => {

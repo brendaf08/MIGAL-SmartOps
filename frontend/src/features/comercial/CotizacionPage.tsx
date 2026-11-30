@@ -15,6 +15,7 @@ import { Stepper } from '@/components/ui/Stepper/Stepper';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 import { API_REAL } from '@/api/cliente';
 import { STATUS } from '@/components/domain/StatusBadge/status';
+import { PERMISOS } from '@/features/seguridad/permisos';
 import { tieneRol, type Role } from '@/features/seguridad/roles';
 import { useSession } from '@/features/seguridad/session';
 import {
@@ -47,10 +48,10 @@ const columns: Column<LineaCotizacion>[] = [
  * rechazaría para el rol no se muestra.
  */
 const ROLES_ACCION = {
-  modificar: ['Vendedor'],
+  modificar: [...PERMISOS.registrarCotizacion],
   rechazar: ['Vendedor', 'Administrador'],
   cancelar: ['Vendedor', 'Administrador'],
-  duplicar: ['Vendedor'],
+  duplicar: [...PERMISOS.registrarCotizacion],
   aceptar: ['Vendedor'],
   validar: ['Administrador'],
   convertir: ['Vendedor'],

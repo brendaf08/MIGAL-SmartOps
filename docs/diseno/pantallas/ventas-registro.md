@@ -6,7 +6,7 @@ Este documento describe la pantalla para registrar una venta (P20, ruta `/ventas
 
 Encabezado "Registrar venta", con migas de pan hacia Ventas. Tarjetas apiladas:
 
-1. Cliente: selector `ClientePicker` (búsqueda por nombre o documento, "Continuar sin cliente" y registro en línea). Debajo, el origen de los productos: "Manual", "Desde una cotización aceptada" o "Desde un documento".
+1. Cliente: selector `ClientePicker` (búsqueda por nombre o documento y registro en línea; el cliente es obligatorio). Debajo, el origen de los productos: "Manual", "Desde una cotización aceptada" o "Desde un documento".
 2. Productos: editor de líneas `LineasEditor` con producto, cantidad, precio, descuento global en soles y totales.
 3. Disponibilidad: tabla de las líneas con la cantidad solicitada, el stock libre y una barra compacta `StockBar`. Una línea que supera el stock libre muestra un triángulo y el texto "Stock libre: N".
 4. Atención de las líneas sin existencias: solo aparece si alguna línea no está cubierta. Ofrece tres modalidades (ver abajo).
@@ -34,7 +34,7 @@ La regla se implementa en `calcularAtencion` (`registro/atencion.ts`). Varias l�
 | Estado | Comportamiento |
 | --- | --- |
 | Sin líneas | Motivo visible "Agregar al menos un producto."; confirmación bloqueada. |
-| Sin cliente elegido | Motivo "Elegir el cliente o continuar sin cliente."; confirmación bloqueada. |
+| Sin cliente elegido | Motivo "Elegir o registrar un cliente."; confirmación bloqueada. |
 | Modalidad pendiente | Motivo "Elegir cómo atender las líneas sin existencias."; confirmación bloqueada. |
 | Descuento inválido | Mensaje junto al descuento; confirmación bloqueada. |
 | Cotización no utilizable | Aviso "La cotización no está aceptada o ya se convirtió en venta." y ausencia de líneas cargadas. |
@@ -48,14 +48,14 @@ Con `?cotizacion=ID` o al elegir una cotización del selector, se cargan las lí
 
 | Campo | Regla | Mensaje |
 | --- | --- | --- |
-| Cliente | Obligatorio (puede ser "Continuar sin cliente"). | "Elegir el cliente o continuar sin cliente." |
+| Cliente | Obligatorio, registrado y activo. | "Elegir o registrar un cliente." |
 | Líneas | Al menos una; cada una con producto y cantidad de al menos 1. | "Agregar al menos un producto.", "Seleccionar un producto en cada línea.", "La cantidad de cada línea es de al menos 1." |
 | Descuento | No negativo y no mayor que el subtotal. | "El descuento no puede ser negativo ni mayor que el subtotal." |
 | Modalidad | Obligatoria si alguna línea no está cubierta. | "Elegir cómo atender las líneas sin existencias." |
 
 ## Registro de la venta
 
-La venta se agrega en memoria con el siguiente código `V-NNNN`, la fecha del día, el cliente (si se eligió), la cotización de origen (si corresponde), el estado y la entrega (Completa o Parcial) que resultan de la atención. Una venta vinculada a una cotización hace que esta deje de ofrecerse en el selector.
+La venta se agrega en memoria con el siguiente código `V-NNNN`, la fecha del día, el cliente, la cotización de origen (si corresponde), el estado y la entrega (Completa o Parcial) que resultan de la atención. Una venta vinculada a una cotización hace que esta deje de ofrecerse en el selector.
 
 ## Diferencias respecto a los requerimientos y decisiones adoptadas
 
@@ -67,4 +67,4 @@ La venta se agrega en memoria con el siguiente código `V-NNNN`, la fecha del d�
 
 ## Pruebas
 
-El archivo `registro.pantallas.test.tsx` cubre el cálculo de atención con sus límites, el registro con stock suficiente, la modalidad obligatoria y la atención parcial, el descuento inválido, la venta sin cliente, el bloqueo sin líneas, la carga de una cotización aceptada, la cotización no utilizable, la restricción por rol y el análisis de accesibilidad del formulario.
+El archivo `registro.pantallas.test.tsx` cubre el cálculo de atención con sus límites, el registro con stock suficiente, la modalidad obligatoria y la atención parcial, el descuento inválido, la obligatoriedad del cliente, el bloqueo sin líneas, la carga de una cotización aceptada, la cotización no utilizable, la restricción por rol y el análisis de accesibilidad del formulario.

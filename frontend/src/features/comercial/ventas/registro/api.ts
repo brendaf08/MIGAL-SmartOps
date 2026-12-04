@@ -1,6 +1,7 @@
 import { API_REAL, api } from '@/api/cliente';
 import { mockRequest } from '@/api/mock';
 import { siguienteCodigo } from '@/lib/codigos';
+import { diaDelNegocio } from '@/lib/format';
 import { resumen } from '@/features/inventario/calculos';
 import { PRODUCTOS } from '@/features/inventario/fixtures';
 import { COTIZACIONES } from '../../fixtures';
@@ -37,7 +38,7 @@ interface CotizacionApi {
 const cotizacionDeApi = (c: CotizacionApi): Cotizacion => ({
   id: c.id,
   estado: 'ValidadaMigal',
-  emision: c.fechaEmision.slice(0, 10),
+  emision: diaDelNegocio(c.fechaEmision),
   vencimiento: c.fechaVencimiento,
   cliente: { id: c.cliente.id, nombre: c.cliente.nombreRazonSocial },
   descuento: c.subtotal > 0 ? c.descuento / c.subtotal : 0,

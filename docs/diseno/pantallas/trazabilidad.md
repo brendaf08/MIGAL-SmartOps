@@ -14,7 +14,7 @@ Relaciona cada caso de uso de [especificaciones-casos-de-uso.md](../../especific
 | CU-06 Generar orden de despacho | P15 lista y generación, P16 orden imprimible, confirmación de salida | `/despachos`, `/despachos/:id`, `/despachos/:id/imprimir` | Almacenero | `despachos.pantallas.test.tsx`, `Despachos.test.tsx` |
 | CU-07 Consultar Kardex | P14 Kardex con filtros | `/kardex` | Almacenero | `inventario.pantallas.test.tsx` |
 | CU-08 Procesar documento con OCR | P23 carga, P24 revisión, lista de documentos | `/documentos`, `/documentos/procesar`, `/documentos/:id/revision` | Vendedor, Almacenero | `documentos.pantallas.test.tsx` |
-| CU-09 Gestionar cotización | P17 lista, P18 formulario, detalle con aceptación y rechazo | `/cotizaciones`, `/cotizaciones/nueva`, `/cotizaciones/:id`, `/cotizaciones/:id/editar` | Vendedor | `cotizaciones.pantallas.test.tsx`, `Cotizaciones.test.tsx` |
+| CU-09 Gestionar cotización | P17 lista, P18 formulario, detalle con aceptación y rechazo | `/cotizaciones`, `/cotizaciones/nueva`, `/cotizaciones/:id`, `/cotizaciones/:id/editar` | Vendedor, Administrador | `cotizaciones.pantallas.test.tsx`, `Cotizaciones.test.tsx` |
 | CU-10 Registrar venta | P19 lista, P20 registro, P21 detalle y completar, P22 clientes | `/ventas`, `/ventas/nueva`, `/ventas/:id`, `/clientes` | Vendedor | `ventas.pantallas.test.tsx`, `registro.pantallas.test.tsx`, `clientes.pantallas.test.tsx` |
 | CU-11 Registrar proveedor | P06 lista, P07 formulario | `/proveedores`, `/proveedores/nueva`, `/proveedores/:id` | Reponedor | `proveedores.pantallas.test.tsx` |
 | CU-12 Registrar orden de compra | P25 lista, P26 formulario, detalle | `/compras`, `/compras/nueva`, `/compras/:id` | Reponedor (consulta también Almacenero) | `compras.pantallas.test.tsx` |

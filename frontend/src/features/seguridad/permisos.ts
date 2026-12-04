@@ -7,8 +7,8 @@ import { useSession } from './session';
  * la sigue aplicando el backend. Al cambiar `x-roles` en el contrato, actualizar aquí la entrada correspondiente.
  */
 export const PERMISOS = {
-  /** POST /cotizaciones, PUT /cotizaciones/{id}. */
-  registrarCotizacion: ['Vendedor'],
+  /** POST /cotizaciones, PUT /cotizaciones/{id} y POST /cotizaciones/{id}/duplicado. */
+  registrarCotizacion: ['Vendedor', 'Administrador'],
   /** POST /ventas (desde cotización) o POST /ventas/directas. */
   registrarVenta: ['Vendedor', 'Administrador'],
   /** POST /ventas/{id}/cobertura. */

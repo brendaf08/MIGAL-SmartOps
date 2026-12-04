@@ -19,9 +19,8 @@ Diálogo de registro o modificación (`ClienteFormModal`):
 Selector de cliente (`ClientePicker`), usado en cotizaciones y ventas:
 
 1. Campo "Cliente" con búsqueda por nombre o documento.
-2. Primera opción "Continuar sin cliente".
-3. Clientes inactivos deshabilitados, con la causa en la etiqueta.
-4. Botón "Registrar cliente nuevo", que abre el mismo diálogo y deja seleccionado el cliente guardado.
+2. Clientes inactivos deshabilitados, con la causa en la etiqueta.
+3. Botón "Registrar cliente nuevo", que abre el mismo diálogo y deja seleccionado el cliente guardado.
 
 En teléfono, las acciones del diálogo se apilan a ancho completo, con la principal arriba. La tabla se presenta en fichas mediante `DataTable`.
 
@@ -61,11 +60,11 @@ La ruta `/clientes` es accesible solo para el rol Vendedor. Un Almacenero que in
 
 ## Diferencias respecto a los requerimientos y decisiones adoptadas
 
-- "Continuar sin cliente" se ofrece como primera opción del selector y no como botón aparte. Con esta opción la venta se registra sin cliente identificado, como indica el plan.
+- El selector no ofrece continuar sin cliente: la cotización y la venta exigen un cliente registrado (RF-CLI-03, CU-09, CU-10). Una operación de mostrador usa un registro de cliente.
 - La unicidad del documento abarca también a los clientes inactivos, para que un documento no quede asociado a dos registros.
 - La opción "Seleccionar cliente existente" solo aparece en el selector, donde el cliente repetido puede usarse en la venta o cotización en curso. En la lista no se ofrece.
 - La reactivación de un cliente inactivo no está definida en el plan; queda pendiente.
 
 ## Pruebas
 
-El archivo `clientes.pantallas.test.tsx` cubre el registro desde el selector y desde la lista, las validaciones de documento, teléfono y correo, el documento repetido, la selección sin cliente, los clientes inactivos, la búsqueda, la desactivación con confirmación, la restricción por rol y el análisis de accesibilidad de la lista y del diálogo.
+El archivo `clientes.pantallas.test.tsx` cubre el registro desde el selector y desde la lista, las validaciones de documento, teléfono y correo, el documento repetido, la ausencia de la opción sin cliente, los clientes inactivos, la búsqueda, la desactivación con confirmación, la restricción por rol y el análisis de accesibilidad de la lista y del diálogo.

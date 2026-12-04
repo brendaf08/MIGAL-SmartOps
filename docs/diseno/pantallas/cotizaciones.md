@@ -1,6 +1,6 @@
 # Pantallas de cotizaciones
 
-Este documento describe las pantallas P17 (lista de cotizaciones) y P18 (formulario de nueva cotización y modificación), y los cambios que el detalle de cotización (`CotizacionPage`) recibe para este flujo. Corresponde a los casos de uso CU-09 y al requerimiento RF-COT-05. El rol responsable es el Vendedor.
+Este documento describe las pantallas P17 (lista de cotizaciones) y P18 (formulario de nueva cotización y modificación), y los cambios que el detalle de cotización (`CotizacionPage`) recibe para este flujo. Corresponde a los casos de uso CU-09 y a los requerimientos RF-COT-01 y RF-COT-05. El Vendedor y el Administrador registran, modifican y duplican cotizaciones (ADR-014).
 
 ## Lista de cotizaciones (P17)
 
@@ -14,9 +14,10 @@ Número | Cliente | Fecha | Vence | Total | Estado
 ```
 
 - Las pestañas filtran por estado y muestran el recuento de cada uno. Los valores corresponden a `STATUS.cotizacion`.
-- La búsqueda filtra por número de cotización o por nombre de cliente, sin distinguir mayúsculas. Una cotización sin cliente se busca como "Sin cliente".
+- La búsqueda filtra por número de cotización o por nombre de cliente, sin distinguir mayúsculas.
 - La columna "Vence" marca con un triángulo y el texto "vence en N días" las cotizaciones emitidas que vencen en tres días o menos.
 - Una fila abre el detalle de la cotización. El botón "Nueva cotización" abre el formulario de alta.
+- Sin cotizaciones registradas, el listado ofrece registrar la primera. Cuando el filtro o la búsqueda no tienen coincidencias, ofrece quitar los filtros.
 - En teléfono, cada fila se presenta como ficha; la fecha de emisión se omite.
 
 El estado mostrado es el vigente a la fecha de consulta: una cotización emitida cuyo vencimiento ya pasó se presenta como vencida. El vencimiento es inclusivo, de modo que la cotización sigue vigente el día en que vence.
@@ -27,7 +28,7 @@ Rutas: `/cotizaciones/nueva` (alta) y `/cotizaciones/:id/editar` (modificación)
 
 ```text
 Nueva cotización | Editar cotización COT-0231
-Cliente         [Seleccionar cliente, o continuar sin cliente]
+Cliente         [Seleccionar un cliente]  [Registrar cliente nuevo]
 Productos       [Cargar desde un documento]
                 Producto | Cantidad | Precio | Subtotal | Quitar
                 Subtotal | Descuento (S/) | Total
@@ -38,9 +39,10 @@ Condiciones     Validez en días (1 a 60, por omisión 7) | Vence el dd/mm/aaaa
 
 ### Cliente
 
-- El selector busca por nombre o documento entre los clientes registrados. La opción "Continuar sin cliente" emite la cotización sin cliente.
-- Los clientes inactivos aparecen deshabilitados, con la marca "(inactivo)", y el texto de ayuda indica que no se pueden elegir.
-- Es obligatorio elegir un cliente o la opción de continuar sin cliente.
+- El selector busca por nombre o documento entre los clientes registrados.
+- "Registrar cliente nuevo" abre el diálogo de registro; al guardar, el cliente queda seleccionado y la cotización conserva lo capturado.
+- Los clientes inactivos aparecen deshabilitados, con la causa en la opción.
+- El cliente es obligatorio (RF-COT-02). Una operación de mostrador usa un registro de cliente con documento.
 
 ### Productos
 
@@ -59,7 +61,7 @@ Condiciones     Validez en días (1 a 60, por omisión 7) | Vence el dd/mm/aaaa
 - Emitir abre un diálogo de confirmación con la fecha de vencimiento y la consecuencia de que la emisión no modifica el stock. Al confirmar, se crea la cotización en estado Emitida y se muestra su detalle con una notificación.
 - Modificar guarda los cambios directamente, sin diálogo, y conserva la fecha de emisión. El vencimiento se recalcula desde la emisión.
 - Solo las cotizaciones emitidas se pueden modificar. Para cualquier otro estado, el formulario se muestra como solo lectura con un aviso informativo y la acción principal deshabilitada con su motivo.
-- Cuando no hay líneas, la acción principal se deshabilita y el motivo aparece junto a ella.
+- Sin cliente o sin líneas, la acción principal se deshabilita y el motivo aparece junto a ella.
 
 ## Detalle de cotización
 
@@ -87,7 +89,7 @@ El detalle (`CotizacionPage`) conserva su contenido y presenta las acciones seg�
 
 | Campo | Regla | Mensaje |
 | --- | --- | --- |
-| Cliente | Obligatorio (cliente o sin cliente) | "Elegir un cliente o continuar sin cliente." |
+| Cliente | Obligatorio | "Elegir o registrar un cliente." |
 | Líneas | Al menos una | "Agregar al menos un producto." |
 | Producto | Obligatorio en cada línea | "Elegir un producto para cada línea." |
 | Cantidad | Entero mayor que cero | "La cantidad debe ser un número entero." o "La cantidad debe ser mayor que 0." |
@@ -108,4 +110,4 @@ Las reglas se definen en `cotizaciones/esquema.ts`. El campo de descuento se lim
 
 ## Pruebas
 
-Las pruebas de la pantalla están en `src/features/comercial/cotizaciones.pantallas.test.tsx`. Cubren el filtrado y la búsqueda del listado, la emisión con y sin cliente, la restricción de clientes inactivos, la validación de campos, el límite del descuento, la modificación y la solo lectura, el rechazo y la aceptación, la restricción por rol y la verificación de accesibilidad con `vitest-axe`.
+Las pruebas de la pantalla están en `src/features/comercial/cotizaciones.pantallas.test.tsx`. Cubren el filtrado y la búsqueda del listado, sus estados vacíos, la emisión por el Vendedor y el Administrador, la obligatoriedad y el registro del cliente, la restricción de clientes inactivos, la validación de campos, el límite del descuento, la modificación y la solo lectura, el rechazo y la aceptación, la restricción por rol y la verificación de accesibilidad con `vitest-axe`.

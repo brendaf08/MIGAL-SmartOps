@@ -63,6 +63,25 @@ describe('Documentos OCR', () => {
     ).toBeInTheDocument();
   });
 
+  it('la revisión no permite usar una línea con cantidad cero', async () => {
+    renderApp('/documentos/5/revision?destino=recepcion', 'Almacenero');
+    const barra = await screen.findByRole('region', { name: 'Resumen y acciones del documento' });
+    const select = await screen.findByRole('combobox', { name: 'Producto para ALAMBRE REC. N16' });
+    await userEvent.click(select);
+    await userEvent.type(select, 'CLA-008');
+    const lista = document.getElementById(select.getAttribute('aria-controls')!)!;
+    await userEvent.click(
+      await within(lista).findByRole('option', { name: /CLA-008/, hidden: true }),
+    );
+
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Cantidad de ALAMBRE REC. N16' }));
+
+    expect(within(barra).getByRole('status')).toHaveTextContent(
+      'Indicar una cantidad mayor que 0 en 1 línea.',
+    );
+    expect(within(barra).getByRole('button', { name: 'Usar estos datos' })).toBeDisabled();
+  });
+
   it('la revisión bloquea el uso de los datos hasta asociar las líneas sin producto', async () => {
     renderApp('/documentos/5/revision?destino=recepcion', 'Almacenero');
 

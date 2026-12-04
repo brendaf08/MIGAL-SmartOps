@@ -47,6 +47,8 @@ Estructura:
 Validaciones y flujos:
 
 - Una línea sin producto asociado impide usar los datos. El motivo se muestra en la barra de acciones con el texto "Falta asociar N líneas a un producto del catálogo.".
+- Una línea con cantidad cero también impide usar los datos, con el texto "Indicar una cantidad mayor que 0 en N líneas.".
+- La cantidad mostrada y la que recibe el flujo de destino es la corregida por el usuario; sin corrección, la leída por el OCR.
 - "Usar estos datos" marca el documento como validado, guarda las líneas revisadas y abre el flujo de origen con el parámetro `documento` (por ejemplo, `/recepciones/nueva?documento=ID`).
 - "Descartar documento" exige confirmación en un diálogo con la acción y su consecuencia. Tras confirmar, el documento se quita de la lista.
 - Documento inexistente o descartado: estado vacío con la acción "Volver a documentos".

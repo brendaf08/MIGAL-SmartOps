@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import org.hibernate.annotations.Generated;
 
 /**
- * Guía de despacho de una venta (tabla {@code guia_despacho}, migraciones V6 y V12). Cada venta origina como máximo
+ * Guía de despacho de una venta (tabla {@code guia_despacho}, migraciones V6, V12 y V22). Cada venta origina como máximo
  * una guía, que documenta la salida física completa de la mercadería. La emisión la crea en estado emitida; la
  * confirmación de la salida registra la fecha real y el usuario responsable; la entrega registra su fecha, y la
  * cancelación de la venta la anula. Cada método aplica una transición y verifica que sea permitida; la capa de
@@ -69,6 +69,14 @@ public class GuiaDespacho {
 	@Column(name = "fecha_entrega")
 	private Instant fechaEntrega;
 
+	/** Primera impresión del documento; las siguientes se registran como reimpresiones con motivo. */
+	@Column(name = "fecha_primera_impresion")
+	private Instant fechaPrimeraImpresion;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "id_usuario_primera_impresion")
+	private Usuario usuarioPrimeraImpresion;
+
 	protected GuiaDespacho() {
 		// Requerido por JPA.
 	}
@@ -99,6 +107,15 @@ public class GuiaDespacho {
 		exigirEstado(EstadoGuia.SALIDA_CONFIRMADA, "registrar la entrega");
 		this.estado = EstadoGuia.ENTREGADA.valor();
 		this.fechaEntrega = momento;
+	}
+
+	/** Registra la primera impresión del documento. No cambia el estado de la guía. Solo puede registrarse una vez. */
+	public void registrarPrimeraImpresion(Usuario usuario, Instant momento) {
+		if (fechaPrimeraImpresion != null) {
+			throw new IllegalStateException("La guía " + id + " ya registra su primera impresión.");
+		}
+		this.fechaPrimeraImpresion = momento;
+		this.usuarioPrimeraImpresion = usuario;
 	}
 
 	/** Anula la guía por cancelación de la venta. Una guía con salida confirmada no puede anularse. */
@@ -158,5 +175,9 @@ public class GuiaDespacho {
 
 	public Instant getFechaEntrega() {
 		return fechaEntrega;
+	}
+
+	public Instant getFechaPrimeraImpresion() {
+		return fechaPrimeraImpresion;
 	}
 }

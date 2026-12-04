@@ -290,6 +290,26 @@ public class DespachoService {
 	}
 
 	/**
+	 * Registra la primera impresión de la guía, que no exige motivo. Una guía que ya la registra responde
+	 * IMPRESION_YA_REGISTRADA: las impresiones siguientes se registran como reimpresiones. La guía se bloquea para que dos
+	 * solicitudes simultáneas no obtengan ambas la impresión libre. No modifica el inventario ni el estado de la guía.
+	 */
+	@Transactional
+	public GuiaDetalle registrarPrimeraImpresion(long idUsuario, RolUsuario rol, long idGuia) {
+		GuiaDespacho guia = guias.bloquearPorId(idGuia).orElseThrow(DespachoService::guiaNoEncontrada);
+		exigirPermisoDeEntrega(rol, guia.getTipoEntrega());
+		if (guia.getEstado() == EstadoGuia.ANULADA) {
+			throw new ErrorDeNegocio(CodigoError.TRANSICION_NO_PERMITIDA, "Una guía anulada no se imprime.");
+		}
+		if (guia.getFechaPrimeraImpresion() != null) {
+			throw new ErrorDeNegocio(CodigoError.IMPRESION_YA_REGISTRADA,
+					"La orden ya se imprimió. Para imprimirla de nuevo, registrar la reimpresión con su motivo.");
+		}
+		guia.registrarPrimeraImpresion(usuarios.consultar(idUsuario), reloj.instant());
+		return detalle(guia);
+	}
+
+	/**
 	 * Registra una reimpresión de la guía con su motivo obligatorio. No modifica el inventario ni el estado de la guía.
 	 */
 	@Transactional

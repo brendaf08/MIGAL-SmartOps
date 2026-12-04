@@ -144,6 +144,8 @@ entity Guia_Despacho {
   (C) fecha_salida_real
   (C) id_usuario_responsable <<FK>>
   (C) fecha_entrega
+  fecha_primera_impresion
+  (C) id_usuario_primera_impresion <<FK>>
 }
 
 entity Reimpresion_Guia {
@@ -359,6 +361,7 @@ Usuario ||--o{ Reserva_Stock : Registra_Reserva
 Usuario ||--o{ Documento_Digital : Sube
 Usuario |o--o{ Venta : id_usuario_autorizante
 Usuario |o--o{ Guia_Despacho : id_usuario_responsable
+Usuario |o--o{ Guia_Despacho : Registra_Impresion
 Usuario |o--o{ Cotizacion : Registra_Rechazo
 Usuario ||--o{ Reimpresion_Guia : Registra_Reimpresion
 Usuario ||--o{ Conversacion_Agente : Tiene_Conversaciones

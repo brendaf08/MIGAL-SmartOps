@@ -4,7 +4,9 @@ import static com.migal.smartops.contrato.ValidadorContrato.cumple;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -34,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -356,6 +359,57 @@ class DespachoApiTest {
 				.andExpect(status().isCreated())
 				.andExpect(cumple(contrato))
 				.andExpect(jsonPath("$.motivo", is("Documento dañado durante el traslado")));
+	}
+
+	@Test
+	void registraLaPrimeraImpresionUnaSolaVezYAdmiteLaReimpresionConMotivo() throws Exception {
+		String almacenero = bearer("dsp-almacenero");
+		String guia = emitirGuia(almacenero, ventaPendiente());
+		mvc.perform(get("/api/v1/guias-despacho/" + guia).header("Authorization", almacenero))
+				.andExpect(jsonPath("$.fechaPrimeraImpresion", nullValue()));
+
+		alta("/api/v1/guias-despacho/" + guia + "/impresion", almacenero, null, null)
+				.andExpect(status().isOk())
+				.andExpect(cumple(contrato))
+				.andExpect(jsonPath("$.estado", is("emitida")))
+				.andExpect(jsonPath("$.fechaPrimeraImpresion", notNullValue()));
+		alta("/api/v1/guias-despacho/" + guia + "/impresion", almacenero, null, null)
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code", is("IMPRESION_YA_REGISTRADA")))
+				.andExpect(cumple(contratoSoloRespuesta));
+		alta("/api/v1/guias-despacho/" + guia + "/reimpresiones", almacenero, null,
+				"{\"motivo\":\"Documento dañado durante el traslado\"}")
+				.andExpect(status().isCreated());
+	}
+
+	@Test
+	void restringeLaImpresionPorRolYFormaDeEntrega() throws Exception {
+		String almacenero = bearer("dsp-almacenero");
+		String vendedor = bearer("dsp-vendedor");
+		String envio = emitirGuia(almacenero, ventaPendiente());
+
+		for (String token : List.of(vendedor, bearer("dsp-admin"))) {
+			alta("/api/v1/guias-despacho/" + envio + "/impresion", token, null, null)
+					.andExpect(status().isForbidden())
+					.andExpect(jsonPath("$.code", is("PERMISO_INSUFICIENTE")));
+		}
+
+		MvcResult retiro = alta("/api/v1/guias-despacho", vendedor, null,
+				"{\"idVenta\":\"" + ventaPendiente() + "\",\"tipoEntrega\":\"retiro_tienda\"}")
+				.andExpect(status().isCreated())
+				.andReturn();
+		String idRetiro = JsonPath.read(retiro.getResponse().getContentAsString(), "$.id");
+		alta("/api/v1/guias-despacho/" + idRetiro + "/impresion", vendedor, null, null)
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void exigeQueLaFechaYElUsuarioDeLaPrimeraImpresionSeInformenJuntos() throws Exception {
+		String guia = emitirGuia(bearer("dsp-almacenero"), ventaPendiente());
+
+		assertThrows(DataIntegrityViolationException.class,
+				() -> jdbc.sql("UPDATE guia_despacho SET fecha_primera_impresion = now() WHERE id_guia = :id")
+						.param("id", Long.parseLong(guia)).update());
 	}
 
 	@Test

@@ -47,8 +47,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Despacho (CU-06): listado y consulta de guías, emisión, confirmación de la salida, reimpresión, entrega y ventas
- * pendientes de despacho. La confirmación de la salida exige la cabecera {@code Idempotency-Key}; un reintento con la
+ * Despacho (CU-06): listado y consulta de guías, emisión, confirmación de la salida, impresión y reimpresión, entrega
+ * y ventas pendientes de despacho. La confirmación de la salida exige la cabecera {@code Idempotency-Key}; un reintento con la
  * misma clave devuelve la respuesta original con la cabecera {@code Idempotent-Replayed}.
  */
 @RestController
@@ -129,6 +129,14 @@ public class DespachoController {
 				clave, Map.of("id", idGuia), 200, ResultadoSalidaDto.class,
 				() -> ResultadoSalidaDto.de(despacho.confirmarSalida(actor.id(), actor.rol(), idGuia)));
 		return respuesta(resultado);
+	}
+
+	@PostMapping("/guias-despacho/{id}/impresion")
+	@PreAuthorize(ROLES_DESPACHO)
+	public GuiaDespachoDto registrarImpresion(@AuthenticationPrincipal UsuarioAutenticado actor,
+			@PathVariable String id) {
+		return GuiaDespachoDto.de(
+				despacho.registrarPrimeraImpresion(actor.id(), actor.rol(), Identificadores.numero(id)));
 	}
 
 	@PostMapping("/guias-despacho/{id}/reimpresiones")

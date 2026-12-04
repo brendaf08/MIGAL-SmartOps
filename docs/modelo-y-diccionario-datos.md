@@ -245,6 +245,8 @@ La conversión de una cotización validada en venta no cambia su estado; la exis
 | `fecha_salida_real` | Condicional | Fecha y hora en que se confirma la salida física de la mercadería. Obligatoria cuando el estado es salida confirmada o entregada. En anulada puede omitirse, pero se informa junto con `id_usuario_responsable` o se omite junto con él. |
 | `id_usuario_responsable` | Condicional (FK) | Usuario que confirma la salida física. Obligatorio cuando el estado es salida confirmada o entregada. |
 | `fecha_entrega` | Condicional | Fecha y hora en que se registra la entrega al cliente. Obligatoria cuando el estado es entregada y nula en los demás estados. |
+| `fecha_primera_impresion` | Opcional | Fecha y hora de la primera impresión de la guía. Se informa junto con `id_usuario_primera_impresion` o se omite junto con él. |
+| `id_usuario_primera_impresion` | Condicional (FK) | Usuario que registra la primera impresión. |
 
 Una venta puede generar como máximo una guía de despacho.
 
@@ -253,6 +255,8 @@ La guía anulada conserva su registro y no puede reactivarse. Sus transiciones s
 La confirmación de la salida física exige identificar al usuario responsable (RNF-10, RF-USR-04).
 
 La entrega al cliente registra `fecha_entrega` y cambia el estado de salida confirmada a entregada.
+
+La primera impresión no exige motivo y queda registrada en la guía; cada impresión posterior se registra en `Reimpresion_Guia` con su motivo.
 
 La emisión o impresión de la guía no modifica el inventario. La salida de Kardex se registra cuando se confirma físicamente el despacho completo de la mercadería.
 
@@ -553,6 +557,7 @@ Las relaciones sin atributos representan asociaciones directas entre entidades q
 | Contiene_Subcategoria | Categoria + Categoria | Una categoría puede contener cero o múltiples subcategorías; cada subcategoría tiene como máximo una categoría padre. |
 | Registra_Rechazo | Usuario + Cotizacion | Un usuario puede registrar el rechazo de múltiples cotizaciones; cada cotización rechazada identifica un único usuario que lo registra. |
 | Tiene_Reimpresiones | Guia_Despacho + Reimpresion_Guia | Una guía puede reimprimirse cero o múltiples veces; cada reimpresión corresponde a una única guía. |
+| Registra_Impresion | Usuario + Guia_Despacho | Un usuario puede registrar la primera impresión de múltiples guías; cada guía impresa identifica al usuario que la registra. |
 | Registra_Reimpresion | Usuario + Reimpresion_Guia | Un usuario puede registrar múltiples reimpresiones; cada reimpresión identifica un único usuario. |
 | Tiene_Conversaciones | Usuario + Conversacion_Agente | Un usuario puede tener cero o múltiples conversaciones con el agente; cada conversación pertenece a un único usuario. |
 | Contiene_Mensajes | Conversacion_Agente + Mensaje_Agente | Una conversación puede contener cero o múltiples mensajes; cada mensaje pertenece a una única conversación. Su eliminación es en cascada (excepción descrita en Mensaje_Agente). |

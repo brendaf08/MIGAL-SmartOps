@@ -72,6 +72,7 @@ public final class RespuestaProblema {
 			case UNAUTHORIZED -> "No autenticado";
 			case FORBIDDEN -> "Acceso denegado";
 			case NOT_FOUND -> "Recurso no encontrado";
+			case METHOD_NOT_ALLOWED -> "Método no permitido";
 			case CONFLICT -> "Conflicto";
 			case UNPROCESSABLE_ENTITY -> "Regla de negocio no cumplida";
 			case SERVICE_UNAVAILABLE -> "Servicio no disponible";

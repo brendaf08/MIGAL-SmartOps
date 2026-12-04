@@ -184,6 +184,7 @@ Catálogo inicial de códigos:
 | `NO_AUTENTICADO` | 401 | Falta el token o no es válido. |
 | `PERMISO_INSUFICIENTE` | 403 | El rol del usuario no permite la operación. |
 | `RECURSO_NO_ENCONTRADO` | 404 | El identificador no existe. |
+| `METODO_NO_PERMITIDO` | 405 | La ruta existe, pero no admite el método HTTP. Incluye la cabecera `Allow`. |
 | `SOLICITUD_MAL_FORMADA` | 400 | El cuerpo no es un JSON válido. |
 | `VALIDACION_FALLIDA` | 422 | Uno o más campos no cumplen las reglas. Incluye `errores`. |
 | `SKU_DUPLICADO` | 409 | El SKU ya existe en el catálogo. |

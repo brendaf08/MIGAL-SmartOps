@@ -5,13 +5,16 @@ import com.migal.smartops.comun.errores.ErrorDeNegocio;
 import com.migal.smartops.comun.web.RespuestaProblema.ErrorCampo;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -85,6 +88,24 @@ public class ManejadorDeErrores {
 	ResponseEntity<ProblemDetail> rutaInexistente(HttpServletRequest solicitud) {
 		return RespuestaProblema.respuesta(CodigoError.RECURSO_NO_ENCONTRADO,
 				"La ruta solicitada no existe.", solicitud.getRequestURI(), null);
+	}
+
+	/**
+	 * La ruta existe, pero no admite el método HTTP de la solicitud. Responde 405 con la cabecera Allow (RFC 9110,
+	 * sección 15.5.6) en lugar de tratarlo como un error interno.
+	 */
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	ResponseEntity<ProblemDetail> metodoNoPermitido(HttpRequestMethodNotSupportedException e, HttpServletRequest solicitud) {
+		ResponseEntity<ProblemDetail> respuesta = RespuestaProblema.respuesta(CodigoError.METODO_NO_PERMITIDO,
+				"La ruta no admite el método " + e.getMethod() + ".", solicitud.getRequestURI(), null);
+		Set<HttpMethod> admitidos = e.getSupportedHttpMethods();
+		if (admitidos == null || admitidos.isEmpty()) {
+			return respuesta;
+		}
+		return ResponseEntity.status(respuesta.getStatusCode())
+				.headers(respuesta.getHeaders())
+				.allow(admitidos.toArray(HttpMethod[]::new))
+				.body(respuesta.getBody());
 	}
 
 	@ExceptionHandler(AccessDeniedException.class)

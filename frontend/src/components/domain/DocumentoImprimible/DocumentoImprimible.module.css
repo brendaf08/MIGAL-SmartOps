@@ -6,6 +6,16 @@
   margin-bottom: var(--space-6);
 }
 
+.aviso {
+  max-width: 210mm;
+  margin: 0 auto var(--space-4);
+}
+
+/* Solo se imprime cuando la hoja está bloqueada. */
+.avisoImpreso {
+  display: none;
+}
+
 /* Hoja del documento. Sus colores salen de la paleta fija de tokens (escalas brand y gray), que no cambia con el tema. */
 .hoja {
   max-width: 210mm;
@@ -163,7 +173,21 @@
     color: #000000;
   }
 
-  .barra {
+  .barra,
+  .aviso {
     display: none;
+  }
+
+  .hoja.bloqueada,
+  .hoja.bloqueada * {
+    visibility: hidden;
+  }
+
+  .avisoImpreso {
+    display: block;
+    visibility: visible;
+    position: absolute;
+    top: 0;
+    left: 0;
   }
 }

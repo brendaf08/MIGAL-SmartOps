@@ -35,6 +35,7 @@ export interface GuiaApi {
   fechaSalidaReal: string | null;
   fechaEntrega: string | null;
   usuarioResponsableId: string | null;
+  fechaPrimeraImpresion?: string | null;
   tipoEntrega: 'envio' | 'retiro_tienda';
   direccionEntrega: string;
   lineas: GuiaLineaApi[];
@@ -76,6 +77,7 @@ export const ordenDesde = (g: GuiaApi): OrdenDespacho => {
     entrega: 'Completa',
     tipoEntrega: g.tipoEntrega,
     direccion: g.direccionEntrega,
+    impresa: Boolean(g.fechaPrimeraImpresion),
     lineas: g.lineas.map((l): LineaDespacho => ({
       sku: l.sku,
       nombre: l.nombre,

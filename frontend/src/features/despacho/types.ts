@@ -29,5 +29,7 @@ export interface OrdenDespacho {
   tipoEntrega?: TipoEntrega;
   /** Dirección del envío o punto de retiro. */
   direccion?: string;
+  /** La orden ya registra su primera impresión: imprimirla de nuevo exige un motivo. */
+  impresa?: boolean;
   lineas: LineaDespacho[];
 }

@@ -39,6 +39,17 @@ interface DocumentoImprimibleProps<T> {
   /** Ruta a la que vuelve el botón "Volver". */
   volverA: string;
   volverEtiqueta: string;
+  /** Control de la impresión para los documentos que la restringen; sin él, "Imprimir" está siempre disponible. */
+  control?: ControlImpresion;
+}
+
+export interface ControlImpresion {
+  /** Reemplaza al botón "Imprimir"; `null` lo retira. */
+  accion: ReactNode;
+  /** `true` impide que la hoja salga impresa, también desde el menú del navegador. */
+  bloqueada: boolean;
+  /** Explicación en pantalla junto a la barra de acciones. */
+  aviso?: ReactNode;
 }
 
 /**
@@ -56,20 +67,34 @@ export function DocumentoImprimible<T>({
   firmas = [],
   volverA,
   volverEtiqueta,
+  control,
 }: DocumentoImprimibleProps<T>) {
   const navigate = useNavigate();
   const ultima = columnas.length - 1;
   return (
     <>
       <div className={classes.barra} role="toolbar" aria-label="Acciones de impresión">
-        <Button leftSection={<Icon name="print" />} onClick={() => window.print()}>
-          Imprimir
-        </Button>
+        {control ? (
+          control.accion
+        ) : (
+          <Button leftSection={<Icon name="print" />} onClick={() => window.print()}>
+            Imprimir
+          </Button>
+        )}
         <Button variant="default" onClick={() => void navigate(volverA)}>
           {volverEtiqueta}
         </Button>
       </div>
-      <article className={classes.hoja} aria-labelledby="titulo-documento">
+      {control?.aviso && <div className={classes.aviso}>{control.aviso}</div>}
+      {control?.bloqueada && (
+        <p className={classes.avisoImpreso} aria-hidden="true">
+          Impresión no registrada. Imprimir el documento con el botón de la pantalla.
+        </p>
+      )}
+      <article
+        className={control?.bloqueada ? `${classes.hoja} ${classes.bloqueada}` : classes.hoja}
+        aria-labelledby="titulo-documento"
+      >
         <header className={classes.encabezado}>
           <img src={logo} alt="Logotipo de Ferretería Progresol Migal" width={64} height={64} />
           <p className={classes.negocio}>Ferretería Progresol Migal</p>

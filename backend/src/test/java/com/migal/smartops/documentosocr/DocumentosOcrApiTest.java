@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -230,6 +231,16 @@ class DocumentosOcrApiTest {
 				.andExpect(status().isUnprocessableEntity())
 				.andExpect(cumple(contratoSoloRespuesta))
 				.andExpect(jsonPath("$.code", is("PRODUCTO_INACTIVO")));
+	}
+
+	@Test
+	void metodoNoAdmitidoEnResultadosResponde405ConAllow() throws Exception {
+		// Regresión: la ruta solo admite PUT; un GET respondía 500 por el manejador genérico de errores.
+		mvc.perform(get(RUTA + "/1/resultados").header("Authorization", bearer("ocr-administrador")))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().string("Allow", "PUT"))
+				.andExpect(jsonPath("$.status", is(405)))
+				.andExpect(jsonPath("$.code", is("METODO_NO_PERMITIDO")));
 	}
 
 	@Test

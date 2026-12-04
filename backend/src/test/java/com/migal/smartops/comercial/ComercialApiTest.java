@@ -233,6 +233,45 @@ class ComercialApiTest {
 	}
 
 	@Test
+	void permiteAlAdministradorEmitirModificarYDuplicarSinRegistrarLaAceptacion() throws Exception {
+		String admin = bearer("apc-admin");
+		String idCliente = registrarCliente(admin, rucAleatorio());
+		String idCotizacion = crearCotizacion(admin, idCliente, "40");
+
+		mvc.perform(put("/api/v1/cotizaciones/" + idCotizacion).header("Authorization", admin).contentType(JSON)
+						.content(cuerpoCotizacion(idCliente, "12")))
+				.andExpect(status().isOk())
+				.andExpect(ValidadorContrato.cumple(contrato))
+				.andExpect(jsonPath("$.lineas[0].cantidad", is(12.0)));
+
+		mvc.perform(post("/api/v1/cotizaciones/" + idCotizacion + "/aceptacion").header("Authorization", admin)
+						.header("Idempotency-Key", clave()))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code", is("PERMISO_INSUFICIENTE")));
+
+		mvc.perform(post("/api/v1/cotizaciones/" + idCotizacion + "/rechazo").header("Authorization", admin)
+						.header("Idempotency-Key", clave()).contentType(JSON)
+						.content("{\"origen\":\"cliente\",\"motivo\":\"Precio fuera de presupuesto\"}"))
+				.andExpect(status().isOk());
+
+		mvc.perform(post("/api/v1/cotizaciones/" + idCotizacion + "/duplicado").header("Authorization", admin)
+						.header("Idempotency-Key", clave()))
+				.andExpect(status().isCreated())
+				.andExpect(ValidadorContrato.cumple(contrato))
+				.andExpect(jsonPath("$.estado", is("emitida")));
+	}
+
+	@Test
+	void impideEmitirUnaCotizacionAUnAlmacenero() throws Exception {
+		String idCliente = registrarCliente(bearer("apc-vendedor"), rucAleatorio());
+
+		mvc.perform(post("/api/v1/cotizaciones").header("Authorization", bearer("apc-almacenero")).contentType(JSON)
+						.content(cuerpoCotizacion(idCliente, "1")))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code", is("PERMISO_INSUFICIENTE")));
+	}
+
+	@Test
 	void recorreElCicloDeAceptacionYValidacionConIdempotencia() throws Exception {
 		String vendedor = bearer("apc-vendedor");
 		String admin = bearer("apc-admin");

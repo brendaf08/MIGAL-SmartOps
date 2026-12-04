@@ -3,7 +3,8 @@ import type { NavGroup } from '@/components/layout/AppShell/NavMenu';
 /**
  * Navegación por módulo y rol, derivada de los actores de los casos de uso (docs/diseno/sistema-de-diseno.md).
  * Es una ayuda de usabilidad: la autorización real la aplica el backend. El Administrador accede a todos los módulos; en los
- * flujos operativos su acceso es de consulta, porque el backend reserva el registro a cada rol operativo.
+ * flujos operativos su acceso es de consulta, porque el backend reserva el registro a cada rol operativo, salvo las
+ * excepciones de `PERMISOS`, como el registro de cotizaciones (ADR-014).
  */
 export const NAV: NavGroup[] = [
   {

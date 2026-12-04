@@ -26,7 +26,7 @@ import { opcionesProducto } from '@/features/catalogo/opciones';
 import { PRODUCTOS } from '@/features/inventario/fixtures';
 import { hoyIso } from '@/features/comercial/calculos';
 import { formatCurrency, formatNumber } from '@/lib/format';
-import { ClientePicker, SIN_CLIENTE } from '../../clientes/ClientePicker';
+import { ClientePicker } from '../../clientes/ClientePicker';
 import type { Cotizacion } from '../../types';
 import {
   cotizacionUtilizable,
@@ -144,7 +144,7 @@ function RegistroVenta({ onOtra }: { onOtra: () => void }) {
       !(cotizaciones.data ?? []).some((c) => c.id === values.cotizacionId)
     )
       return 'La cotización debe estar aceptada y sin convertir en venta.';
-    if (values.cliente === null) return 'Elegir el cliente o continuar sin cliente.';
+    if (values.cliente === null) return 'Elegir o registrar un cliente.';
     if (sinCobertura && values.modalidad === null)
       return 'Elegir cómo atender las líneas sin existencias.';
     if (!values.fechaEntrega) return 'Indicar la fecha de entrega requerida por el cliente.';
@@ -205,7 +205,7 @@ function RegistroVenta({ onOtra }: { onOtra: () => void }) {
 
   const confirmar = () => {
     const entrada: EntradaVenta = {
-      clienteId: values.cliente === SIN_CLIENTE ? undefined : (values.cliente ?? undefined),
+      clienteId: values.cliente ?? undefined,
       cotizacionId: origen === 'cotizacion' ? (values.cotizacionId ?? undefined) : undefined,
       descuento: values.descuento,
       modalidad: values.modalidad as ModalidadAtencion | null,

@@ -389,7 +389,7 @@ paths:
       description: Emite una cotización nueva con estado emitida. Sin cliente responde CLIENTE_REQUERIDO y con cliente inactivo responde CLIENTE_INACTIVO. La existencia del cliente y de los productos, la ausencia de productos repetidos y un descuento no mayor que el subtotal generan VALIDACION_FALLIDA. No reserva ni modifica existencias.
       tags: [Cotizaciones]
       security: [{bearerAuth: []}]
-      x-roles: [vendedor]
+      x-roles: [vendedor, administrador]
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: '#/components/schemas/CotizacionDatos'}}}
@@ -423,7 +423,7 @@ paths:
       description: Modifica una cotización emitida antes de su aceptación. La fecha de emisión se conserva y la fecha de vencimiento se recalcula con validezDias. Una cotización que no está emitida responde COTIZACION_NO_EDITABLE. Una cotización emitida cuyo vencimiento ya superó la fecha de consulta responde COTIZACION_VENCIDA.
       tags: [Cotizaciones]
       security: [{bearerAuth: []}]
-      x-roles: [vendedor]
+      x-roles: [vendedor, administrador]
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: '#/components/schemas/CotizacionDatos'}}}
@@ -537,7 +537,7 @@ paths:
       description: Emite una cotización nueva (estado emitida, con la validez de una cotización nueva) con el cliente, las líneas, el descuento y las condiciones de una cotización rechazada, cancelada o vencida, para retomarla si el cliente vuelve. Otro estado responde COTIZACION_NO_CONVERTIBLE.
       tags: [Cotizaciones]
       security: [{bearerAuth: []}]
-      x-roles: [vendedor]
+      x-roles: [vendedor, administrador]
       parameters:
         - {$ref: ../componentes/parametros.yaml#/IdempotencyKey}
       responses:

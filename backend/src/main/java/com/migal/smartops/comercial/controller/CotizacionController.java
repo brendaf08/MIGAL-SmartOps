@@ -43,7 +43,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Ciclo de vida de las cotizaciones (CU-09). Las transiciones que cambian el estado exigen la cabecera
- * {@code Idempotency-Key} (ADR-009). La validación de viabilidad la registra el Administrador.
+ * {@code Idempotency-Key} (ADR-009). La emisión, la modificación y el duplicado admiten al Vendedor y al
+ * Administrador (ADR-014). La validación de viabilidad la registra solo el Administrador.
  */
 @RestController
 @RequestMapping("/api/v1/cotizaciones")
@@ -52,6 +53,7 @@ public class CotizacionController {
 	private static final String ROLES_CONSULTA = "hasAnyRole('VENDEDOR','ADMINISTRADOR')";
 	private static final String ROLES_VENDEDOR = "hasRole('VENDEDOR')";
 	private static final String ROLES_ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
+	private static final String ROLES_REGISTRO = "hasAnyRole('VENDEDOR','ADMINISTRADOR')";
 	private static final String ROLES_RECHAZO = "hasAnyRole('VENDEDOR','ADMINISTRADOR')";
 	private static final String ESTADOS = "^(emitida|aceptada|validada|rechazada|cancelada|vencida)(,(emitida|aceptada|validada|rechazada|cancelada|vencida))*$";
 
@@ -87,7 +89,7 @@ public class CotizacionController {
 	}
 
 	@PostMapping
-	@PreAuthorize(ROLES_VENDEDOR)
+	@PreAuthorize(ROLES_REGISTRO)
 	public ResponseEntity<CotizacionDto> crear(@AuthenticationPrincipal UsuarioAutenticado actor,
 			@Valid @RequestBody CotizacionRegistro solicitud) {
 		Cotizacion creada = cotizaciones.crear(solicitud.datos(), actor.id());
@@ -102,7 +104,7 @@ public class CotizacionController {
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize(ROLES_VENDEDOR)
+	@PreAuthorize(ROLES_REGISTRO)
 	public CotizacionDto actualizar(@AuthenticationPrincipal UsuarioAutenticado actor, @PathVariable String id,
 			@Valid @RequestBody CotizacionRegistro solicitud) {
 		return CotizacionDto.de(cotizaciones.actualizar(Identificadores.numero(id), solicitud.datos(),
@@ -166,7 +168,7 @@ public class CotizacionController {
 	}
 
 	@PostMapping("/{id}/duplicado")
-	@PreAuthorize(ROLES_VENDEDOR)
+	@PreAuthorize(ROLES_REGISTRO)
 	public ResponseEntity<CotizacionDto> duplicar(
 			@RequestHeader(value = "Idempotency-Key", required = false) String clave,
 			@AuthenticationPrincipal UsuarioAutenticado actor, @PathVariable String id) {

@@ -99,10 +99,15 @@ export function RevisionOcrPage() {
   }
 
   const sinAsociar = filas.filter((l) => !l.sku).length;
-  const motivoBloqueo =
-    sinAsociar > 0
-      ? `Falta asociar ${plural(sinAsociar, 'línea', 'líneas')} a un producto del catálogo.`
-      : null;
+  // La API solo admite cantidades positivas: sin este bloqueo, un cero volvería a la cantidad leída.
+  const sinCantidad = filas.filter((l) => !(l.cantidad > 0)).length;
+  const motivoBloqueo = (() => {
+    if (sinAsociar > 0)
+      return `Falta asociar ${plural(sinAsociar, 'línea', 'líneas')} a un producto del catálogo.`;
+    if (sinCantidad > 0)
+      return `Indicar una cantidad mayor que 0 en ${plural(sinCantidad, 'línea', 'líneas')}.`;
+    return null;
+  })();
 
   const columnas: Column<LineaOcr>[] = [
     {

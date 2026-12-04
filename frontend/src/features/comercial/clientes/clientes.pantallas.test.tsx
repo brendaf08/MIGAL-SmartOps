@@ -7,7 +7,7 @@ import * as matchers from 'vitest-axe/matchers';
 import { AppProviders } from '@/app/AppProviders';
 import { renderApp } from '@/test/renderApp';
 import { ClienteFormModal } from './ClienteFormModal';
-import { ClientePicker, SIN_CLIENTE } from './ClientePicker';
+import { ClientePicker } from './ClientePicker';
 
 expect.extend(matchers);
 afterEach(() => window.sessionStorage.clear());
@@ -138,12 +138,15 @@ describe('ClientePicker', () => {
     TIEMPO_FORMULARIO,
   );
 
-  it('permite continuar sin cliente', async () => {
+  it('ofrece solo clientes registrados', async () => {
     render(<Selector />);
 
-    await elegirOpcion('Cliente', 'Continuar sin cliente');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Cliente' }));
+    await screen.findByRole('option', { name: /Constructora Misti/, hidden: true });
 
-    expect(screen.getByTestId('elegido')).toHaveTextContent(SIN_CLIENTE);
+    expect(
+      screen.queryByRole('option', { name: 'Continuar sin cliente', hidden: true }),
+    ).not.toBeInTheDocument();
   });
 
   it('muestra los clientes inactivos deshabilitados con la causa', async () => {

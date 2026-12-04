@@ -27,15 +27,9 @@ import {
   type DatosCotizacion,
 } from '../api';
 import { diasEntre, hoyIso, sumarDias, totales } from '../calculos';
-import { listarClientes } from '../clientes/api';
+import { ClientePicker } from '../clientes/ClientePicker';
 import type { Cotizacion } from '../types';
-import {
-  esquemaCotizacion,
-  FORMAS_PAGO,
-  SIN_CLIENTE,
-  VALIDEZ,
-  type ValoresCotizacion,
-} from './esquema';
+import { esquemaCotizacion, FORMAS_PAGO, VALIDEZ, type ValoresCotizacion } from './esquema';
 import { avisarRepetidos } from '@/features/documentos-ocr/avisos';
 import { usePrecargaDocumento } from '@/features/documentos-ocr/usePrecargaDocumento';
 import classes from './CotizacionForm.module.css';
@@ -56,7 +50,7 @@ function valoresIniciales(cotizacion?: Cotizacion): ValoresCotizacion {
   }
   const { cliente } = cotizacion;
   return {
-    clienteId: cliente ? cliente.id : SIN_CLIENTE,
+    clienteId: cliente?.id ?? '',
     lineas: cotizacion.lineas.map((l) => ({
       id: l.id,
       sku: l.sku,
@@ -75,7 +69,7 @@ function datosDesde(valores: ValoresCotizacion): DatosCotizacion {
   valores = { ...valores, lineas: consolidarLineas(valores.lineas).lineas };
   const subtotal = subtotalLineas(valores.lineas);
   return {
-    clienteId: valores.clienteId === SIN_CLIENTE ? undefined : valores.clienteId,
+    clienteId: valores.clienteId,
     lineas: valores.lineas.map(({ sku, cantidad, precio }) => ({ sku, cantidad, precio })),
     descuento: subtotal > 0 ? Math.round((valores.descuento / subtotal) * 1e6) / 1e6 : 0,
     validezDias: valores.validezDias,
@@ -107,7 +101,6 @@ function CotizacionForm({ cotizacion }: CotizacionFormProps) {
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const hoy = hoyIso();
   const [pendiente, setPendiente] = useState<ValoresCotizacion | null>(null);
-  const clientes = useQuery({ queryKey: ['clientes'], queryFn: listarClientes }).data ?? [];
 
   const form = useForm<ValoresCotizacion>({
     initialValues: valoresIniciales(cotizacion),
@@ -166,21 +159,13 @@ function CotizacionForm({ cotizacion }: CotizacionFormProps) {
     else setPendiente(valores);
   };
 
-  // Los clientes inactivos se listan deshabilitados para indicar por qué no se pueden elegir.
-  const opcionesCliente = [
-    { value: SIN_CLIENTE, label: 'Continuar sin cliente' },
-    ...clientes.map((c) => ({
-      value: c.id,
-      label: `${c.nombre}, ${c.documento}${c.estado === 'Inactivo' ? ' (inactivo)' : ''}`,
-      disabled: c.estado === 'Inactivo',
-    })),
-  ];
-
-  const motivo = soloLectura
-    ? 'La cotización no se puede modificar en su estado actual.'
-    : numeroProductos === 0
-      ? 'Agregar al menos un producto para emitir la cotización.'
-      : null;
+  const accion = editando ? 'guardar la cotización' : 'emitir la cotización';
+  const motivo = (() => {
+    if (soloLectura) return 'La cotización no se puede modificar en su estado actual.';
+    if (!values.clienteId) return `Elegir o registrar un cliente para ${accion}.`;
+    if (numeroProductos === 0) return `Agregar al menos un producto para ${accion}.`;
+    return null;
+  })();
 
   return (
     <>
@@ -209,7 +194,7 @@ function CotizacionForm({ cotizacion }: CotizacionFormProps) {
         reason={motivo}
         submitLabel={editando ? 'Guardar cambios' : 'Emitir cotización'}
         submitting={guardar.isPending}
-        canSubmit={!soloLectura && numeroProductos > 0}
+        canSubmit={motivo === null}
         onSubmit={form.onSubmit(enviar)}
         onCancel={() =>
           void navigate(editando ? `/cotizaciones/${cotizacion.id}` : '/cotizaciones')
@@ -232,16 +217,10 @@ function CotizacionForm({ cotizacion }: CotizacionFormProps) {
         <fieldset className={classes.fieldset} disabled={soloLectura}>
           <Stack gap="lg">
             <Card title="Cliente">
-              <Select
-                label="Cliente"
-                placeholder="Buscar por nombre o documento"
-                description="Los clientes inactivos no se pueden elegir."
-                searchable
-                nothingFoundMessage="Ningún cliente coincide con la búsqueda"
-                data={opcionesCliente}
+              <ClientePicker
                 value={values.clienteId || null}
                 onChange={(v) => form.setFieldValue('clienteId', v ?? '')}
-                error={form.errors.clienteId}
+                error={form.errors.clienteId as string | undefined}
               />
             </Card>
 

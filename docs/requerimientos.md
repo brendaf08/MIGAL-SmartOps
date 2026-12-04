@@ -168,7 +168,7 @@
 
 | Código | Requerimiento funcional |
 | --- | --- |
-| RF-COT-01 | El sistema deberá permitir al Vendedor registrar una cotización dirigida a un cliente antes de concretar una venta. |
+| RF-COT-01 | El sistema deberá permitir al Vendedor y al Administrador registrar una cotización dirigida a un cliente antes de concretar una venta. |
 | RF-COT-02 | La cotización deberá permitir registrar, como mínimo, los productos, cantidades, precios unitarios, descuentos aplicables, condiciones comerciales, fecha de emisión y fecha de vencimiento. La cotización deberá asociarse obligatoriamente con un cliente registrado. |
 | RF-COT-03 | El sistema deberá calcular el monto total de la cotización a partir de los productos, cantidades, precios y descuentos registrados. |
 | RF-COT-04 | El sistema deberá permitir que los productos y cantidades de una cotización puedan ser ingresados manualmente o precargados a partir de información previamente procesada mediante OCR y Fuzzy Matching. |

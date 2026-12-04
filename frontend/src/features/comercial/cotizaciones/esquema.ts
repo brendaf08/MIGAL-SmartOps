@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import { subtotalLineas } from '@/components/ui/LineasEditor/calculos';
 
-/** Valor del selector de cliente que indica emisión sin cliente (flujo alternativo 5). */
-export const SIN_CLIENTE = 'sin-cliente';
-
 /** Validez de la cotización en días naturales (CU-09). */
 export const VALIDEZ = { defecto: 7, min: 1, max: 60 } as const;
 
@@ -17,7 +14,8 @@ export const FORMAS_PAGO = [
 /** Reglas de validación del formulario de cotización; los mensajes se muestran junto al campo. */
 export const esquemaCotizacion = z
   .object({
-    clienteId: z.string().min(1, 'Elegir un cliente o continuar sin cliente.'),
+    /** Toda cotización se asocia a un cliente registrado (CU-09, flujo alternativo 5). */
+    clienteId: z.string().min(1, 'Elegir o registrar un cliente.'),
     lineas: z
       .array(
         z.object({

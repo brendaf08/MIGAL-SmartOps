@@ -120,6 +120,16 @@ describe('cotizaciones (API real)', () => {
     expect(cotizaciones[1]?.formaPago).toBeUndefined();
   });
 
+  it('toma la fecha de emisión en la zona del negocio aunque la marca llegue en UTC', async () => {
+    const api = await cargarApiReal();
+    // 21:00 del 29 de noviembre en Lima.
+    fetchMock.mockResolvedValueOnce(
+      respuesta(cotizacionApi({ fechaEmision: '2026-11-30T02:00:00Z' })),
+    );
+
+    await expect(api.obtenerCotizacion('812')).resolves.toMatchObject({ emision: '2026-11-29' });
+  });
+
   it('crea una cotización resolviendo el productoId por SKU y convirtiendo el descuento a monto', async () => {
     const api = await cargarApiReal();
     fetchMock

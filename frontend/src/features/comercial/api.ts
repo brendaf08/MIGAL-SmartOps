@@ -2,6 +2,7 @@ import { API_REAL, api } from '@/api/cliente';
 import { mockRequest } from '@/api/mock';
 import { PRODUCTOS } from '@/features/inventario/fixtures';
 import { siguienteCodigo } from '@/lib/codigos';
+import { diaDelNegocio } from '@/lib/format';
 import { CLIENTES } from './clientes/fixtures';
 import { estadoVigente, hoyIso, sumarDias } from './calculos';
 import { COTIZACIONES } from './fixtures';
@@ -86,12 +87,12 @@ const aCentimos = (importe: number) => Math.round(importe * 100) / 100;
 
 /**
  * Convierte una cotización de la API al tipo de la interfaz. El descuento de la API es un monto y la interfaz lo
- * maneja como fracción del subtotal. La fecha de emisión se toma del día indicado en la marca de tiempo.
+ * maneja como fracción del subtotal. La fecha de emisión es el día de la marca de tiempo en la zona del negocio.
  */
 const cotizacionDesde = (c: CotizacionApi): Cotizacion => ({
   id: c.id,
   estado: ESTADO_DE_API[c.estado],
-  emision: c.fechaEmision.slice(0, 10),
+  emision: diaDelNegocio(c.fechaEmision),
   vencimiento: c.fechaVencimiento,
   cliente: { id: c.cliente.id, nombre: c.cliente.nombreRazonSocial },
   ...separarCondiciones(c.condicionesComerciales),
@@ -296,7 +297,7 @@ export const duplicarCotizacion = (id: string, claveIdempotencia: string): Promi
 
 /**
  * Datos capturados en el formulario de cotización. El descuento es una fracción de 0 a 1 (ver `Cotizacion.descuento`).
- * Ausente `clienteId` cuando la cotización se emite sin cliente.
+ * La API exige un cliente; el campo es opcional porque algunos datos simulados no lo tienen.
  */
 export interface DatosCotizacion {
   clienteId?: string;

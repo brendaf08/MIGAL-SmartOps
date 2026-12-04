@@ -216,28 +216,27 @@ describe('Registro de venta', () => {
     TIEMPO,
   );
 
-  it(
-    'admite una venta sin cliente identificado',
-    async () => {
-      renderApp('/ventas/nueva', 'Vendedor');
-      await elegirCliente('Continuar sin cliente');
-      await indicarEntrega();
-      await agregarLinea(1, 'CEM-001', 2);
+  it('exige un cliente registrado y no ofrece continuar sin cliente', async () => {
+    renderApp('/ventas/nueva', 'Vendedor');
+    await indicarEntrega();
+    await agregarLinea(1, 'CEM-001', 2);
 
-      await userEvent.click(screen.getByRole('button', { name: 'Confirmar venta' }));
-      const dialogo = await screen.findByRole('dialog', { name: 'Confirmar la venta' });
-      await userEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar venta' }));
+    expect(screen.getByRole('button', { name: 'Confirmar venta' })).toBeDisabled();
+    expect(await screen.findByText('Elegir o registrar un cliente.')).toBeInTheDocument();
 
-      expect(
-        await screen.findByRole('status', { name: /Venta V-\d{4} registrada/ }, { timeout: 4000 }),
-      ).toBeInTheDocument();
-    },
-    TIEMPO,
-  );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Cliente' }));
+    await screen.findByRole('option', {
+      name: 'Constructora Los Andes S.A.C. (20456789012)',
+      hidden: true,
+    });
+    expect(
+      screen.queryByRole('option', { name: 'Continuar sin cliente', hidden: true }),
+    ).not.toBeInTheDocument();
+  });
 
   it('bloquea la confirmación sin líneas y muestra el motivo', async () => {
     renderApp('/ventas/nueva', 'Vendedor');
-    await elegirCliente('Continuar sin cliente');
+    await elegirCliente('Constructora Los Andes S.A.C. (20456789012)');
     await indicarEntrega();
 
     expect(screen.getByRole('button', { name: 'Confirmar venta' })).toBeDisabled();

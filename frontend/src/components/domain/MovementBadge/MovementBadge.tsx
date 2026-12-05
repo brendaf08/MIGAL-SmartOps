@@ -1,6 +1,6 @@
-import { Badge, Group, Text } from '@mantine/core';
+import { Group, Text } from '@mantine/core';
 import { formatNumber } from '@/lib/format';
-import { Icon } from '../../ui/Icon/Icon';
+import { StatusBadge } from '../StatusBadge/StatusBadge';
 
 export interface MovementBadgeProps {
   tipo: 'Entrada' | 'Salida';
@@ -14,13 +14,7 @@ export function MovementBadge({ tipo, cantidad }: MovementBadgeProps) {
 
   return (
     <Group gap="xs" wrap="nowrap">
-      <Badge
-        style={{ flexShrink: 0, overflow: 'visible' }}
-        color={entrada ? 'success' : 'brand'}
-        leftSection={<Icon name={entrada ? 'arrow-down' : 'arrow-up'} size={16} />}
-      >
-        {tipo}
-      </Badge>
+      <StatusBadge entity="movimiento" value={tipo} />
       {cantidad !== undefined && (
         <Text fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
           {entrada ? '+' : '−'}

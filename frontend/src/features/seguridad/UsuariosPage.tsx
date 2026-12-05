@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text } from '@mantine/core';
+import { Button, Group, Select, Stack, Text } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,10 +17,19 @@ import { ROL_DEMOSTRACION } from './roles';
 import { useSession } from './session';
 import { listarUsuarios, reactivarAcceso, revocarAcceso } from './usuarios/api';
 import type { UsuarioRegistro } from './usuarios-tipos';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
+import { instante, ordenar, porFecha, porTexto, type Criterio, type Orden } from '@/lib/ordenar';
 
 type Filtro = 'Todos' | 'Activos' | 'Inactivos';
 
 const FILTROS: Filtro[] = ['Todos', 'Activos', 'Inactivos'];
+
+const CRITERIOS: Criterio<UsuarioRegistro>[] = [
+  porFecha('registrado', (u) => instante(u.registrado)),
+  porTexto('nombre', 'Nombre', (u) => u.nombre),
+  porTexto('usuario', 'Usuario', (u) => u.usuario),
+  porTexto('rol', 'Rol', (u) => u.rol),
+];
 
 const MENSAJE_PROPIA_CUENTA = 'No se puede revocar la propia cuenta';
 
@@ -31,9 +40,9 @@ function columnas(
   onReactivar: (u: UsuarioRegistro) => void,
 ): Column<UsuarioRegistro>[] {
   return [
-    { key: 'nombre', header: 'Nombre', primary: true },
-    { key: 'usuario', header: 'Usuario', mono: true },
-    { key: 'rol', header: 'Rol' },
+    { key: 'nombre', header: 'Nombre', primary: true, sortable: true },
+    { key: 'usuario', header: 'Usuario', mono: true, sortable: true },
+    { key: 'rol', header: 'Rol', sortable: true },
     {
       key: 'estado',
       header: 'Estado',
@@ -106,6 +115,8 @@ export function UsuariosPage() {
   const [q, setQ] = useState('');
   const [debouncedQ] = useDebouncedValue(q, 300);
   const [filtro, setFiltro] = useState<Filtro>('Todos');
+  const [rol, setRol] = useState('');
+  const [orden, setOrden] = useState<Orden>({ key: 'registrado', dir: 'desc' });
   const [revocando, setRevocando] = useState<UsuarioRegistro | null>(null);
   const { user } = useSession();
   const queryClient = useQueryClient();
@@ -140,8 +151,15 @@ export function UsuariosPage() {
   const porEstado = (f: Filtro) =>
     todos.filter((u) => f === 'Todos' || u.estado === (f === 'Activos' ? 'Activo' : 'Inactivo'));
   const termino = debouncedQ.trim().toLowerCase();
-  const filas = porEstado(filtro).filter(
-    (u) => !termino || `${u.nombre} ${u.usuario}`.toLowerCase().includes(termino),
+  const roles = [...new Set(todos.map((u) => u.rol))];
+  const filas = ordenar(
+    porEstado(filtro).filter(
+      (u) =>
+        (!rol || u.rol === rol) &&
+        (!termino || `${u.nombre} ${u.usuario}`.toLowerCase().includes(termino)),
+    ),
+    orden,
+    CRITERIOS,
   );
 
   return (
@@ -155,29 +173,49 @@ export function UsuariosPage() {
           </Button>
         }
       />
-      <Stack gap="md">
-        <Group justify="space-between" align="flex-end" gap="md">
-          <Tabs
-            aria-label="Filtrar usuarios por estado"
-            items={FILTROS.map((f) => ({ value: f, label: f, count: porEstado(f).length }))}
-            value={filtro}
-            onChange={(v) => setFiltro(v as Filtro)}
-          />
-          <SearchInput
-            aria-label="Buscar usuario"
-            placeholder="Nombre o usuario"
-            value={q}
-            onChange={setQ}
-            w={{ base: '100%', sm: 320 }}
-            maw="100%"
-          />
-        </Group>
+      <Stack gap={0}>
+        <Tabs
+          aria-label="Filtrar usuarios por estado"
+          items={FILTROS.map((f) => ({ value: f, label: f, count: porEstado(f).length }))}
+          value={filtro}
+          onChange={(v) => setFiltro(v as Filtro)}
+        />
+        <ListToolbar
+          fijos={
+            <SearchInput
+              label="Buscar"
+              aria-label="Buscar usuario"
+              placeholder="Nombre o usuario"
+              value={q}
+              onChange={setQ}
+            />
+          }
+          campos={[
+            <Select
+              key="rol"
+              label="Rol"
+              placeholder="Todos"
+              clearable
+              data={roles}
+              value={rol || null}
+              onChange={(v) => setRol(v ?? '')}
+            />,
+          ]}
+          activos={rol ? [{ id: 'rol', texto: `Rol: ${rol}`, quitar: () => setRol('') }] : []}
+          onLimpiar={() => setRol('')}
+          resumen={`${filas.length} usuarios con los filtros aplicados.`}
+          criterios={CRITERIOS}
+          orden={orden}
+          onOrden={setOrden}
+        />
         <QueryTable
           query={{ data: filas, isLoading: query.isLoading, isError: query.isError }}
           errorTitle="No se pudieron cargar los usuarios"
           caption="Usuarios"
           columns={columnas(propia, setRevocando, (u) => reactivar.mutate(u.id))}
           rowKey="id"
+          sort={orden}
+          onSort={setOrden}
           empty={
             <EmptyState
               title="No hay usuarios que coincidan"

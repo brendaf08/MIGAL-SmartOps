@@ -188,6 +188,35 @@ class InventarioApiTest {
 	}
 
 	@Test
+	void ordenaElKardexPorElCriterioPedidoYPorOmisionMuestraPrimeroLoMasReciente() throws Exception {
+		String bearer = bearer("inv-almacenero");
+		for (String cantidad : List.of("7", "2")) {
+			mvc.perform(post("/api/v1/inventario/movimientos").header("Authorization", bearer)
+							.header("Idempotency-Key", clave()).contentType(JSON)
+							.content(movimiento("salida", tienda, cantidad, "Bolsas dañadas")))
+					.andExpect(status().isCreated());
+		}
+
+		mvc.perform(get("/api/v1/inventario/movimientos").header("Authorization", bearer).param("sku", sku)
+						.param("tipoOperacion", "salida"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].cantidad", is(2.0)))
+				.andExpect(jsonPath("$.items[1].cantidad", is(7.0)));
+		mvc.perform(get("/api/v1/inventario/movimientos").header("Authorization", bearer).param("sku", sku)
+						.param("tipoOperacion", "salida").param("orden", "fecha:asc"))
+				.andExpect(status().isOk())
+				.andExpect(ValidadorContrato.cumple(contrato))
+				.andExpect(jsonPath("$.items[0].cantidad", is(7.0)));
+		mvc.perform(get("/api/v1/inventario/movimientos").header("Authorization", bearer).param("sku", sku)
+						.param("tipoOperacion", "salida").param("orden", "cantidad:desc"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].cantidad", is(7.0)));
+		mvc.perform(get("/api/v1/inventario/movimientos").header("Authorization", bearer).param("orden", "motivo:asc"))
+				.andExpect(status().isUnprocessableEntity())
+				.andExpect(ValidadorContrato.cumple(contratoSoloRespuesta));
+	}
+
+	@Test
 	void repiteLaRespuestaConLaMismaClaveYRechazaOtraSolicitud() throws Exception {
 		String bearer = bearer("inv-almacenero");
 		String clave = clave();

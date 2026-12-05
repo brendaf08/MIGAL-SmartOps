@@ -5,6 +5,7 @@ import { paginas } from '@/features/comercial/ventas/api';
 import { PRODUCTOS } from '@/features/inventario/fixtures';
 import { ORDENES } from './fixtures';
 import type { EstadoGuia, LineaDespacho, OrdenDespacho } from './types';
+import { diaDelNegocio } from '@/lib/format';
 
 /** Ubicación de salida de una línea de la guía (GuiaUbicacionSalida). */
 export interface UbicacionSalidaApi {
@@ -73,6 +74,7 @@ export const ordenDesde = (g: GuiaApi): OrdenDespacho => {
     venta: g.codigoVenta,
     cliente: g.cliente,
     estado: ESTADO_DE_API[g.estado],
+    ...(g.fechaEmision ? { fecha: diaDelNegocio(g.fechaEmision) } : {}),
     entrega: 'Completa',
     tipoEntrega: g.tipoEntrega,
     direccion: g.direccionEntrega,

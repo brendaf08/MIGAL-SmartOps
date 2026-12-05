@@ -2,6 +2,7 @@ import { API_REAL, api } from '@/api/cliente';
 import { mockRequest } from '@/api/mock';
 import { recorrerPaginas } from '@/api/paginacion';
 import { idsDeProductosPorSku } from '@/api/productos';
+import { diaDelNegocio } from '@/lib/format';
 
 /** Tipos de documento que se cargan desde P23; los dos últimos solo aparecen en documentos ya procesados. */
 export type TipoDocumento =
@@ -193,7 +194,7 @@ const aDocumento = (documento: DocumentoResumenApi, detalles: DetalleApi[] = [])
   id: documento.id,
   archivo: documento.nombreArchivo,
   tipo: TIPO_UI[documento.tipoDocumento],
-  fecha: documento.fechaSubida.slice(0, 10),
+  fecha: diaDelNegocio(documento.fechaSubida),
   usuario: documento.idUsuario,
   estado: ESTADO_UI[documento.estadoProcesamiento],
   lineas: detalles.filter((d) => !d.descartado).map(aLinea),

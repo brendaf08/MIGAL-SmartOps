@@ -735,6 +735,8 @@ paths:
       description: >-
         Lista los movimientos de inventario físico, del más reciente al más antiguo (CU-07). Todos los
         filtros son opcionales y combinables; el rango de fechas es inclusivo. El Kardex es de solo lectura.
+        Campos ordenables: fecha, sku y cantidad; el orden predeterminado es fecha:desc. Un campo fuera de la
+        lista genera VALIDACION_FALLIDA.
         Los movimientos se crean únicamente con POST sobre este mismo recurso o con POST /inventario/traslados.
       x-roles: [almacenero, administrador]
       x-herramienta-agente: true
@@ -751,6 +753,7 @@ paths:
         - $ref: '#/components/parameters/RecepcionFiltro'
         - $ref: '#/components/parameters/GuiaFiltro'
         - $ref: '#/components/parameters/MovimientosFiltro'
+        - $ref: ../componentes/parametros.yaml#/orden
         - $ref: ../componentes/parametros.yaml#/page
         - $ref: ../componentes/parametros.yaml#/pageSize
       responses:

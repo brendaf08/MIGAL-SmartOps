@@ -1,4 +1,4 @@
-import { Button } from '@mantine/core';
+import { Button, Select } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -11,8 +11,17 @@ import { QueryTable } from '@/components/ui/QueryTable/QueryTable';
 import { Tabs } from '@/components/ui/Tabs/Tabs';
 import { formatDate } from '@/lib/format';
 import { listarDocumentos, type Documento, type EstadoDocumento } from './api';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
+import { useRangoFechas } from '@/components/ui/ListToolbar/useRangoFechas';
+import { SearchInput } from '@/components/ui/SearchInput/SearchInput';
+import { ordenar, porFecha, porTexto, type Criterio, type Orden } from '@/lib/ordenar';
 
 const ESTADOS: EstadoDocumento[] = ['Pendiente', 'Procesado_OCR', 'Validado'];
+
+const CRITERIOS: Criterio<Documento>[] = [
+  porFecha('fecha', (d) => d.fecha),
+  porTexto('archivo', 'Documento', (d) => d.archivo),
+];
 
 /** CU-08: documentos procesados por OCR. Procesar un documento no genera ventas, reservas ni movimientos. */
 export function DocumentosPage() {
@@ -20,11 +29,16 @@ export function DocumentosPage() {
   const [estado, setEstado] = useState<EstadoDocumento>('Pendiente');
   const query = useQuery({ queryKey: ['documentos'], queryFn: listarDocumentos });
   const documentos = query.data ?? [];
+  const [q, setQ] = useState('');
+  const [tipo, setTipo] = useState('');
+  const [orden, setOrden] = useState<Orden>({ key: 'fecha', dir: 'desc' });
+  const rango = useRangoFechas();
+  const tipos = [...new Set(documentos.map((d) => d.tipo))];
 
   const columns: Column<Documento>[] = [
-    { key: 'archivo', header: 'Documento', primary: true },
+    { key: 'archivo', header: 'Documento', primary: true, sortable: true },
     { key: 'tipo', header: 'Tipo', phone: false },
-    { key: 'fecha', header: 'Fecha', render: (d) => formatDate(d.fecha) },
+    { key: 'fecha', header: 'Fecha', sortable: true, render: (d) => formatDate(d.fecha) },
     {
       key: 'estado',
       header: 'Estado',
@@ -47,7 +61,18 @@ export function DocumentosPage() {
     },
   ];
 
-  const filtrados = documentos.filter((d) => d.estado === estado);
+  const termino = q.trim().toLowerCase();
+  const filtrados = ordenar(
+    documentos.filter(
+      (d) =>
+        d.estado === estado &&
+        (!tipo || d.tipo === tipo) &&
+        rango.incluye(d.fecha) &&
+        (!termino || d.archivo.toLowerCase().includes(termino)),
+    ),
+    orden,
+    CRITERIOS,
+  );
 
   return (
     <>
@@ -74,7 +99,44 @@ export function DocumentosPage() {
         }))}
       />
       <div role="tabpanel" aria-label={STATUS.documento[estado][1]}>
+        <ListToolbar
+          fijos={
+            <SearchInput
+              label="Buscar"
+              aria-label="Buscar por nombre de documento"
+              placeholder="Nombre del archivo"
+              value={q}
+              onChange={setQ}
+            />
+          }
+          campos={[
+            <Select
+              key="tipo"
+              label="Tipo de documento"
+              placeholder="Todos"
+              clearable
+              data={tipos}
+              value={tipo || null}
+              onChange={(v) => setTipo(v ?? '')}
+            />,
+            ...rango.campos,
+          ]}
+          activos={[
+            ...(tipo ? [{ id: 'tipo', texto: `Tipo: ${tipo}`, quitar: () => setTipo('') }] : []),
+            ...rango.activos,
+          ]}
+          onLimpiar={() => {
+            setTipo('');
+            rango.limpiar();
+          }}
+          resumen={`${filtrados.length} documentos con los filtros aplicados.`}
+          criterios={CRITERIOS}
+          orden={orden}
+          onOrden={setOrden}
+        />
         <QueryTable
+          sort={orden}
+          onSort={setOrden}
           query={{ data: filtrados, isLoading: query.isLoading, isError: query.isError }}
           errorTitle="No se pudieron cargar los documentos"
           caption="Documentos procesados"

@@ -4,6 +4,7 @@ import { resumen } from '@/features/inventario/calculos';
 import { PRODUCTOS } from '@/features/inventario/fixtures';
 import { VENTAS } from './fixtures';
 import type { EstadoVenta, LineaVenta, Venta } from './tipos';
+import { diaDelNegocio } from '@/lib/format';
 
 /** Estados con cantidades por atender o por despachar; las ventas despachadas y canceladas no son activas. */
 export const ESTADOS_ACTIVOS: EstadoVenta[] = [
@@ -142,7 +143,7 @@ const ESTADO_DE_API: Record<VentaApi['estado'], EstadoVenta> = {
 /** Venta del listado a partir de VentaResumen, sin líneas. */
 export const ventaDesdeResumen = (r: VentaResumenApi): Venta => ({
   id: r.id,
-  fecha: r.fechaVenta.slice(0, 10),
+  fecha: diaDelNegocio(r.fechaVenta),
   clienteId: r.clienteId,
   clienteNombre: r.clienteNombre,
   cotizacionId: r.cotizacionId,
@@ -157,7 +158,7 @@ export const ventaDesdeResumen = (r: VentaResumenApi): Venta => ({
 export function ventaDesde(v: VentaApi): Venta {
   return {
     id: v.id,
-    fecha: v.fechaVenta.slice(0, 10),
+    fecha: diaDelNegocio(v.fechaVenta),
     clienteId: v.clienteId,
     clienteNombre: v.clienteNombre,
     cotizacionId: v.cotizacionId,

@@ -13,11 +13,14 @@ import { SearchInput } from '@/components/ui/SearchInput/SearchInput';
 import { formatNumber } from '@/lib/format';
 import {
   buscarCatalogo,
+  CRITERIOS_CATALOGO,
   listarCategorias,
+  ORDEN_CATALOGO,
   type EstadoProducto,
   type ProductoCatalogo,
 } from './api';
 import classes from './Catalogo.module.css';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
 
 const PAGE_SIZE = 20;
 
@@ -26,10 +29,11 @@ const TODOS = 'Todos';
 const ESTADOS = [TODOS, 'Activo', 'Inactivo'];
 
 const columns: Column<ProductoCatalogo>[] = [
-  { key: 'sku', header: 'SKU', mono: true },
+  { key: 'sku', header: 'SKU', mono: true, sortable: true },
   {
-    key: 'nombre',
+    key: 'nombreOficial',
     header: 'Producto',
+    sortable: true,
     primary: true,
     render: (p) => (
       <>
@@ -60,11 +64,13 @@ export function CatalogoPage() {
   const [categoria, setCategoria] = useState('');
   const [estado, setEstado] = useState<EstadoProducto | ''>('');
   const [page, setPage] = useState(1);
+  const [orden, setOrden] = useState(ORDEN_CATALOGO);
 
   const categorias = useQuery({ queryKey: ['catalogo-categorias'], queryFn: listarCategorias });
   const query = useQuery({
-    queryKey: ['catalogo', debouncedQ, categoria, estado, page],
-    queryFn: () => buscarCatalogo({ q: debouncedQ, categoria, estado, page, pageSize: PAGE_SIZE }),
+    queryKey: ['catalogo', debouncedQ, categoria, estado, page, orden],
+    queryFn: () =>
+      buscarCatalogo({ q: debouncedQ, categoria, estado, page, pageSize: PAGE_SIZE, orden }),
     placeholderData: keepPreviousData,
   });
 
@@ -87,34 +93,62 @@ export function CatalogoPage() {
           </Button>
         }
       />
-      <div className={classes.toolbar}>
-        <SearchInput
-          aria-label="Buscar producto"
-          placeholder="Nombre o SKU"
-          value={q}
-          onChange={conFiltro(setQ)}
-          className={classes.buscar}
-        />
-        <Select
-          aria-label="Filtrar por categoría"
-          placeholder="Todas las categorías"
-          clearable
-          data={categorias.data ?? []}
-          value={categoria || null}
-          onChange={(value) => conFiltro(setCategoria)(value ?? '')}
-          className={classes.filtro}
-        />
-        <Select
-          aria-label="Filtrar por estado"
-          allowDeselect={false}
-          data={ESTADOS}
-          value={estado || TODOS}
-          onChange={(value) =>
-            conFiltro(setEstado)(value === TODOS || !value ? '' : (value as EstadoProducto))
-          }
-          className={classes.filtro}
-        />
-      </div>
+      <ListToolbar
+        fijos={
+          <SearchInput
+            label="Buscar"
+            aria-label="Buscar producto"
+            placeholder="Nombre o SKU"
+            value={q}
+            onChange={conFiltro(setQ)}
+          />
+        }
+        campos={[
+          <Select
+            key="categoria"
+            label="Categoría"
+            aria-label="Filtrar por categoría"
+            placeholder="Todas las categorías"
+            clearable
+            data={categorias.data ?? []}
+            value={categoria || null}
+            onChange={(value) => conFiltro(setCategoria)(value ?? '')}
+          />,
+          <Select
+            key="estado"
+            label="Estado"
+            aria-label="Filtrar por estado"
+            allowDeselect={false}
+            data={ESTADOS}
+            value={estado || TODOS}
+            onChange={(value) =>
+              conFiltro(setEstado)(value === TODOS || !value ? '' : (value as EstadoProducto))
+            }
+          />,
+        ]}
+        activos={[
+          ...(categoria
+            ? [
+                {
+                  id: 'categoria',
+                  texto: `Categoría: ${categoria}`,
+                  quitar: () => conFiltro(setCategoria)(''),
+                },
+              ]
+            : []),
+          ...(estado
+            ? [{ id: 'estado', texto: `Estado: ${estado}`, quitar: () => conFiltro(setEstado)('') }]
+            : []),
+        ]}
+        onLimpiar={() => {
+          conFiltro(setCategoria)('');
+          setEstado('');
+        }}
+        resumen={`${query.data?.total ?? 0} productos con los filtros aplicados.`}
+        criterios={CRITERIOS_CATALOGO}
+        orden={orden}
+        onOrden={conFiltro(setOrden)}
+      />
       <QueryTable
         query={{
           data: query.data?.items,
@@ -125,17 +159,12 @@ export function CatalogoPage() {
         caption="Catálogo de productos"
         columns={columns}
         rowKey="sku"
+        sort={orden}
+        onSort={conFiltro(setOrden)}
         onRowClick={(p) => void navigate(`/catalogo/${p.sku}`)}
       />
       {query.data && query.data.total > 0 && (
-        <div className={classes.paginacion}>
-          <Pagination
-            page={page}
-            total={query.data.total}
-            pageSize={PAGE_SIZE}
-            onChange={setPage}
-          />
-        </div>
+        <Pagination page={page} total={query.data.total} pageSize={PAGE_SIZE} onChange={setPage} />
       )}
     </>
   );

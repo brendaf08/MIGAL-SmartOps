@@ -138,7 +138,13 @@ describe('catálogo, rama de la API real', () => {
     });
 
     const busqueda = llamadas.find((l) => l.ruta === '/api/v1/productos')!;
-    expect([...busqueda.consulta.keys()].sort()).toEqual(['estadoActivo', 'page', 'pageSize']);
+    expect([...busqueda.consulta.keys()].sort()).toEqual([
+      'estadoActivo',
+      'orden',
+      'page',
+      'pageSize',
+    ]);
+    expect(busqueda.consulta.get('orden')).toBe('fechaRegistro:desc');
     expect(busqueda.consulta.get('estadoActivo')).toBe('false');
     expect(resultado.items[0]!.estado).toBe('Inactivo');
   });

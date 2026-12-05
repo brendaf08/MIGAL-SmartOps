@@ -7,4 +7,6 @@ export interface Cliente {
   telefono: string;
   correo: string;
   estado: 'Activo' | 'Inactivo';
+  /** Marca de tiempo del registro; ordena el listado con lo más reciente primero. */
+  registrado?: string;
 }

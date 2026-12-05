@@ -2,6 +2,7 @@ package com.migal.smartops.inventario.service;
 
 import com.migal.smartops.comun.errores.CodigoError;
 import com.migal.smartops.comun.errores.ErrorDeNegocio;
+import com.migal.smartops.comun.web.Ordenamiento;
 import com.migal.smartops.inventario.model.OrigenMovimiento;
 import com.migal.smartops.inventario.model.TipoOperacion;
 import java.math.BigDecimal;
@@ -13,9 +14,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +34,10 @@ public class ConsultaInventarioService {
 
 	/** Zona horaria con la que se interpretan los rangos de fechas del Kardex. */
 	static final ZoneId ZONA = ZoneId.of("America/Lima");
+
+	/** Campos ordenables del Kardex en el contrato, asociados a su columna. */
+	private static final Map<String, String> ORDEN_KARDEX = Map.of("fecha", "m.fecha_hora", "sku", "p.sku",
+			"cantidad", "m.cantidad");
 
 	/** Existencias de un producto en una ubicación. */
 	public record ExistenciaUbicacion(long ubicacionId, String nombre, BigDecimal fisica, BigDecimal reservada,
@@ -286,6 +293,16 @@ public class ConsultaInventarioService {
 	public Page<MovimientoDetalle> kardex(String q, String sku, Long idUbicacion, String tipoOperacion, String origen,
 			LocalDate desde, LocalDate hasta, Long idRecepcion, Long idGuia, List<Long> idsMovimiento, int page,
 			int pageSize) {
+		return kardex(q, sku, idUbicacion, tipoOperacion, origen, desde, hasta, idRecepcion, idGuia, idsMovimiento, null,
+				page, pageSize);
+	}
+
+	/** Igual que el anterior, con el criterio de ordenamiento del contrato ({@code campo:direccion,...}). */
+	@Transactional(readOnly = true)
+	public Page<MovimientoDetalle> kardex(String q, String sku, Long idUbicacion, String tipoOperacion, String origen,
+			LocalDate desde, LocalDate hasta, Long idRecepcion, Long idGuia, List<Long> idsMovimiento, String orden,
+			int page, int pageSize) {
+		String ordenSql = ordenDelKardex(orden, page, pageSize);
 		boolean conIds = idsMovimiento != null && !idsMovimiento.isEmpty();
 		List<Long> ids = conIds ? idsMovimiento : List.of(-1L);
 		String tipo = tipoOperacion == null ? null : normalizar(TipoOperacion.class, tipoOperacion).valor();
@@ -323,7 +340,7 @@ public class ConsultaInventarioService {
 				SELECT m.id_movimiento, m.fecha_hora, p.id_producto, p.sku, p.nombre_oficial, m.tipo_operacion,
 				       m.cantidad, m.origen_movimiento, i.id_almacen, m.id_usuario_responsable, m.motivo,
 				       m.id_guia, m.id_recepcion, m.referencia_traslado, m.id_movimiento_corregido
-				""" + union + filtros + " ORDER BY m.fecha_hora DESC, m.id_movimiento DESC LIMIT :limite OFFSET :desplazamiento")
+				""" + union + filtros + ordenSql + " LIMIT :limite OFFSET :desplazamiento")
 				.param("q", texto).param("sku", clave).param("ubicacion", idUbicacion).param("tipo", tipo)
 				.param("origen", origenValor).param("desde", inicio).param("hasta", fin).param("recepcion", idRecepcion).param("guia", idGuia).param("conIds", conIds).param("ids", ids)
 				.param("limite", pageSize).param("desplazamiento", (long) (page - 1) * pageSize)
@@ -337,6 +354,18 @@ public class ConsultaInventarioService {
 						nulable(rs.getObject("id_movimiento_corregido"))))
 				.list();
 		return new PageImpl<>(items, PageRequest.of(page - 1, pageSize), total);
+	}
+
+	/**
+	 * Cláusula ORDER BY del Kardex. Las columnas provienen de la lista blanca, nunca del texto recibido. El
+	 * identificador desempata en el mismo sentido que el primer criterio, para que la paginación sea estable.
+	 */
+	private static String ordenDelKardex(String orden, int page, int pageSize) {
+		Sort sort = Ordenamiento.paginacion(page, pageSize, orden, ORDEN_KARDEX,
+				Sort.by(Sort.Order.desc("m.fecha_hora"))).getSort();
+		String criterios = sort.stream().map(o -> o.getProperty() + " " + o.getDirection().name())
+				.collect(Collectors.joining(", "));
+		return " ORDER BY " + criterios + ", m.id_movimiento " + sort.iterator().next().getDirection().name();
 	}
 
 	private static Long nulable(Object valor) {

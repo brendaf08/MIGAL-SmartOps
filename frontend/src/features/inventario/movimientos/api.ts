@@ -3,6 +3,7 @@ import { mockRequest } from '@/api/mock';
 import { todosLosElementos, type PaginaApi } from '@/api/paginas';
 import type { CambioStock } from '@/components/domain/Constancia/Constancia';
 import { opcionesProducto } from '@/features/catalogo/opciones';
+import { horaDelNegocio } from '@/lib/format';
 import type { OpcionProducto } from '@/components/ui/ProductoSelect/ProductoSelect';
 import {
   aCambioStock,
@@ -156,6 +157,7 @@ export const registrarMovimiento = (datos: DatosMovimiento): Promise<ResultadoMo
           nuevos.push({
             id: String(id + nuevos.length + 1),
             fecha,
+            hora: horaDelNegocio(new Date().toISOString()),
             sku: producto.sku,
             producto: producto.nombre,
             tipo: delta > 0 ? 'Entrada' : 'Salida',

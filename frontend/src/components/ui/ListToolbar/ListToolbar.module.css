@@ -1,0 +1,24 @@
+.barra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+
+/* Escritorio y tablet: columnas de ancho parejo, alineadas por la base de los controles. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+/* El criterio de ordenamiento ocupa el último lugar de la fila; sus rótulos requieren más ancho. */
+.orden {
+  flex: 1;
+  min-width: 0;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    min-width: 14rem;
+  }
+}

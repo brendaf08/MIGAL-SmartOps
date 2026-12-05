@@ -10,6 +10,8 @@ export interface UsuarioRegistro {
   usuario: string;
   rol: Role;
   estado: 'Activo' | 'Inactivo';
+  /** Marca de tiempo del registro; ordena el listado con lo más reciente primero. */
+  registrado?: string;
 }
 
 /** Directorio de usuarios de prueba. Se modifica en memoria. */

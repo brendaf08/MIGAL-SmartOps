@@ -225,7 +225,7 @@ sec('despacho', '5. Despachos',
     p('Un <strong>despacho</strong> es la salida física de mercadería de una venta. Se gestiona con una <strong>orden de despacho</strong> (la guía que acompaña la salida).'),
     flujo('Venta lista', 'Generar orden de despacho', 'Orden emitida', 'Confirmar salida', 'Salida confirmada', 'Registrar entrega', 'Entregada'),
     figura('10-despachos', [
-        ('estados', 'Pestañas por estado: <strong>Pendientes de despacho</strong>, <strong>En preparación</strong>, <strong>Salida confirmada</strong> y <strong>Entregadas</strong>.', 'bl'),
+        ('estados', 'Pestañas por estado: <strong>Pendientes de despacho</strong>, <strong>Salida confirmada</strong> y <strong>Entregadas</strong>.', 'bl'),
         ('buscar', 'Busca por número de orden, venta o cliente.', 'b'),
         ('listas', '<strong>Ventas listas para generar orden</strong>: ventas con todo su stock reservado y aún sin orden.', 'tl'),
         ('generar', '<strong>Generar orden de despacho</strong> de esa venta (pide confirmación).', 'tl'),

@@ -56,6 +56,7 @@ const clienteDesdeApi = (c: ClienteRegistradoApi): Cliente => ({
   telefono: c.telefonoContacto ?? '',
   correo: '',
   estado: c.estadoActivo ? 'Activo' : 'Inactivo',
+  registrado: c.fechaRegistro,
 });
 
 /** Cuerpo de ClienteDatos (comercial.yaml). Los campos vacíos del formulario se envían como nulos. */
@@ -150,6 +151,7 @@ export const registrarCliente = (datos: ClienteDatos): Promise<Cliente> =>
             3,
           ),
           estado: 'Activo',
+          registrado: new Date().toISOString(),
         };
         CLIENTES.push(cliente);
         return cliente;

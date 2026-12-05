@@ -80,6 +80,7 @@ const aProveedor = (proveedor: ProveedorApi, skus: string[]): Proveedor => ({
   condiciones: proveedor.condiciones ?? '',
   skus,
   estado: proveedor.estadoActivo ? 'Activo' : 'Inactivo',
+  registrado: proveedor.fechaRegistro,
 });
 
 /** Traduce los códigos de error de la API a los errores que consume la interfaz. */
@@ -231,6 +232,7 @@ export const registrarProveedor = (datos: DatosProveedor): Promise<Proveedor> =>
             3,
           ),
           estado: 'Activo',
+          registrado: new Date().toISOString(),
         };
         PROVEEDORES.push(nuevo);
         return { ...nuevo };

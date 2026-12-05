@@ -9,6 +9,7 @@ import { siguienteCodigo } from '@/lib/codigos';
 import { ORDENES } from '../fixtures';
 import { obtenerOrden, ordenDesde, type GuiaApi } from '../api';
 import type { OrdenDespacho, TipoEntrega } from '../types';
+import { diaDelNegocio } from '@/lib/format';
 
 export type { TipoEntrega };
 
@@ -171,6 +172,7 @@ export const generarOrden = (ventaId: string, datos?: DatosEmision): Promise<Ord
           venta: venta.id,
           cliente: nombreCliente(venta.clienteId),
           estado: 'Emitida',
+          fecha: diaDelNegocio(new Date().toISOString()),
           entrega: venta.entrega,
           tipoEntrega: datos?.tipoEntrega ?? 'envio',
           direccion: datos?.tipoEntrega === 'retiro_tienda' ? 'Retiro en tienda' : datos?.direccion,
@@ -181,7 +183,7 @@ export const generarOrden = (ventaId: string, datos?: DatosEmision): Promise<Ord
             reservado: l.atendida,
           })),
         };
-        ORDENES.push(orden);
+        ORDENES.unshift(orden);
         return orden;
       });
 

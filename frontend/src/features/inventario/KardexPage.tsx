@@ -1,13 +1,4 @@
-import {
-  Button,
-  Group,
-  Select,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  useMatches,
-} from '@mantine/core';
+import { Button, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -17,13 +8,19 @@ import { PageHeader } from '@/components/layout/PageHeader/PageHeader';
 import type { Column } from '@/components/ui/DataTable/DataTable';
 import { EmptyState } from '@/components/ui/EmptyState/EmptyState';
 import { Icon } from '@/components/ui/Icon/Icon';
-import { Modal } from '@/components/ui/Modal/Modal';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
 import { Pagination } from '@/components/ui/Pagination/Pagination';
 import { QueryTable } from '@/components/ui/QueryTable/QueryTable';
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput';
 import { formatDate } from '@/lib/format';
 import { UBICACIONES } from './movimientos/esquema';
-import { consultarKardex, SIN_FILTROS_KARDEX, type FiltrosKardex } from './api';
+import {
+  consultarKardex,
+  CRITERIOS_KARDEX,
+  ORDEN_KARDEX,
+  SIN_FILTROS_KARDEX,
+  type FiltrosKardex,
+} from './api';
 import type { Movimiento } from './types';
 import { usePermisos } from '@/features/seguridad/permisos';
 
@@ -56,12 +53,27 @@ const parDe = (m: Movimiento, movimientos: readonly Movimiento[]) =>
     : undefined;
 
 const columnas = (movimientos: readonly Movimiento[]): Column<Movimiento>[] => [
-  { key: 'fecha', header: 'Fecha', render: (m) => formatDate(m.fecha) },
-  { key: 'sku', header: 'SKU', mono: true, primary: true },
+  {
+    key: 'fecha',
+    header: 'Fecha',
+    sortable: true,
+    render: (m) => (
+      <Stack gap={0}>
+        <span>{formatDate(m.fecha)}</span>
+        {m.hora && (
+          <Text size="xs" c="dimmed">
+            {m.hora}
+          </Text>
+        )}
+      </Stack>
+    ),
+  },
+  { key: 'sku', header: 'SKU', mono: true, primary: true, sortable: true },
   { key: 'producto', header: 'Producto', phone: false },
   {
-    key: 'movimiento',
+    key: 'cantidad',
     header: 'Movimiento',
+    sortable: true,
     render: (m) => <MovementBadge tipo={m.tipo} cantidad={m.cantidad} />,
   },
   {
@@ -117,7 +129,6 @@ export function KardexPage() {
   const puede = usePermisos();
   const navigate = useNavigate();
   const location = useLocation();
-  const enHoja = useMatches({ base: true, sm: false });
   const [params] = useSearchParams();
   // `?recepcion=ID` (desde la constancia de una recepción) abre el Kardex solo con los movimientos de esa recepción.
   const [filtros, setFiltros] = useState<FiltrosKardex>({
@@ -127,15 +138,15 @@ export function KardexPage() {
     movimientoIds: params.get('movimientos') ?? '',
   });
   const [page, setPage] = useState(1);
-  const [hojaAbierta, setHojaAbierta] = useState(false);
+  const [orden, setOrden] = useState(ORDEN_KARDEX);
   /** Fila creada por el registro de movimiento; se monta sin resaltado y lo recibe al entrar. */
   const [resaltado, setResaltado] = useState<string>();
   const [debouncedQ] = useDebouncedValue(filtros.q, 300);
   const consulta = { ...filtros, q: debouncedQ };
 
   const query = useQuery({
-    queryKey: ['kardex', consulta, page],
-    queryFn: () => consultarKardex(consulta, page, PAGE_SIZE),
+    queryKey: ['kardex', consulta, page, orden],
+    queryFn: () => consultarKardex(consulta, page, PAGE_SIZE, orden),
     placeholderData: keepPreviousData,
   });
 
@@ -158,11 +169,17 @@ export function KardexPage() {
     setPage(1);
   };
   const limpiar = () => cambiar(SIN_FILTROS_KARDEX);
+  /** Cambiar el criterio también vuelve a la primera página. */
+  const ordenarPor = (nuevo: typeof orden) => {
+    setOrden(nuevo);
+    setPage(1);
+  };
 
   /* Campos de filtro como arreglo: en escritorio forman una cuadrícula y en teléfono se apilan en la hoja. */
   const campos = [
     <SearchInput
       key="q"
+      label="Buscar"
       aria-label="Buscar por SKU o producto"
       placeholder="SKU o producto"
       value={filtros.q}
@@ -227,40 +244,19 @@ export function KardexPage() {
           )
         }
       />
-      {enHoja ? (
-        <Group gap="sm" mb="sm" wrap="wrap">
-          <Button
-            variant="default"
-            leftSection={<Icon name="filter" />}
-            onClick={() => setHojaAbierta(true)}
-          >
-            {etiquetas.length > 0 ? `Filtros (${etiquetas.length})` : 'Filtros'}
-          </Button>
-        </Group>
-      ) : (
-        <SimpleGrid cols={{ base: 1, sm: 3, lg: 6 }} mb="sm" style={{ alignItems: 'end' }}>
-          {campos}
-        </SimpleGrid>
-      )}
-      {etiquetas.length > 0 && (
-        <Group gap="xs" mb="md" wrap="wrap" role="group" aria-label="Filtros aplicados">
-          {etiquetas.map(({ clave, texto }) => (
-            <Button
-              key={clave}
-              variant="light"
-              size="compact-sm"
-              aria-label={`Quitar filtro ${texto}`}
-              rightSection={<Icon name="close" size={16} />}
-              onClick={() => cambiar({ [clave]: SIN_FILTROS_KARDEX[clave] })}
-            >
-              {texto}
-            </Button>
-          ))}
-          <Button variant="subtle" size="compact-sm" onClick={limpiar}>
-            Limpiar filtros
-          </Button>
-        </Group>
-      )}
+      <ListToolbar
+        campos={campos}
+        activos={etiquetas.map(({ clave, texto }) => ({
+          id: clave,
+          texto,
+          quitar: () => cambiar({ [clave]: SIN_FILTROS_KARDEX[clave] }),
+        }))}
+        onLimpiar={limpiar}
+        resumen={`${total} movimientos con los filtros aplicados.`}
+        criterios={CRITERIOS_KARDEX}
+        orden={orden}
+        onOrden={ordenarPor}
+      />
       <QueryTable
         query={{ data: pagina, isLoading: query.isLoading, isError: query.isError }}
         errorTitle="No se pudo cargar el Kardex"
@@ -268,6 +264,8 @@ export function KardexPage() {
         columns={columnas(pagina)}
         rowKey="id"
         changedKey={resaltado}
+        sort={orden}
+        onSort={ordenarPor}
         empty={
           <EmptyState
             title="Sin movimientos"
@@ -283,30 +281,8 @@ export function KardexPage() {
         }
       />
       {!query.isError && (
-        <div>
-          <Pagination page={page} total={total} pageSize={PAGE_SIZE} onChange={setPage} />
-        </div>
+        <Pagination page={page} total={total} pageSize={PAGE_SIZE} onChange={setPage} />
       )}
-      <Modal
-        open={hojaAbierta}
-        title="Filtros"
-        onClose={() => setHojaAbierta(false)}
-        footer={
-          <>
-            <Button variant="default" onClick={limpiar}>
-              Limpiar filtros
-            </Button>
-            <Button onClick={() => setHojaAbierta(false)}>Ver resultados</Button>
-          </>
-        }
-      >
-        <Stack gap="md">
-          {campos}
-          <Text size="sm" c="dimmed">
-            {total} movimientos con los filtros aplicados.
-          </Text>
-        </Stack>
-      </Modal>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { CambioStock } from '@/components/domain/Constancia/Constancia';
+import { diaDelNegocio, horaDelNegocio } from '@/lib/format';
 import type { Movimiento, ProductoDisponibilidad } from './types';
 
 /** Existencia de un producto en una ubicación, según `ExistenciaUbicacion` del contrato de inventario. */
@@ -73,20 +74,22 @@ export const idDeUbicacion = (
   (/^tienda/i.test(nombre) ? almacenes.find((a) => a.tipoUbicacion === 'tienda')?.id : undefined);
 
 /**
- * Convierte las existencias de la API al formato de disponibilidad de la interfaz. La interfaz muestra tres ubicaciones
- * fijas (tienda principal, almacén 1 y almacén 2); el contrato devuelve las ubicaciones en ese orden, por lo que se
- * asignan por posición. Las ubicaciones ausentes se muestran sin existencias.
+ * Convierte las existencias de la API al formato de disponibilidad de la interfaz, con tres ubicaciones fijas (tienda
+ * principal, almacén 1 y almacén 2). El contrato devuelve solo las ubicaciones que tienen registro de existencias, por
+ * lo que cada una se reconoce por su nombre y nunca por su posición. La tienda admite cualquier nombre que empiece por
+ * "Tienda". Las ubicaciones ausentes se muestran sin existencias.
  */
 export const aDisponibilidad = (dto: ProductoExistenciasDto): ProductoDisponibilidad => {
-  const fisicaEn = (posicion: number) => dto.ubicaciones[posicion]?.fisica ?? 0;
+  const fisicaEn = (patron: RegExp) =>
+    dto.ubicaciones.filter((u) => patron.test(u.nombre)).reduce((suma, u) => suma + u.fisica, 0);
   return {
     sku: dto.sku,
     nombre: dto.nombre,
     categoria: dto.categoria,
     unidad: dto.unidad,
-    tienda: fisicaEn(0),
-    almacen1: fisicaEn(1),
-    almacen2: fisicaEn(2),
+    tienda: fisicaEn(/^tienda/i),
+    almacen1: fisicaEn(/^Almacén 1$/i),
+    almacen2: fisicaEn(/^Almacén 2$/i),
     reservado: dto.reservado,
     planificado: dto.planificado,
     faltanteVentas: dto.faltanteVentas,
@@ -109,7 +112,8 @@ export const aMovimiento = (
   nombresUbicacion: Map<string, string>,
 ): Movimiento => ({
   id: dto.id,
-  fecha: dto.fechaHora.slice(0, 10),
+  fecha: diaDelNegocio(dto.fechaHora),
+  hora: horaDelNegocio(dto.fechaHora),
   sku: dto.sku,
   producto: dto.nombreProducto,
   tipo: dto.tipoOperacion === 'entrada' ? 'Entrada' : 'Salida',

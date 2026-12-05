@@ -7,6 +7,7 @@ import { siguienteCodigo } from '@/lib/codigos';
 import { ORDENES_COMPRA, PROVEEDORES } from '../fixtures';
 import { listarProveedores, obtenerProveedor } from '../proveedores/api';
 import type { LineaOrdenCompra, OrdenCompra, Proveedor } from '../tipos';
+import { diaDelNegocio } from '@/lib/format';
 
 /** Fila del listado: la orden con su proveedor y el avance de recepción calculados. */
 export interface FilaOrdenCompra {
@@ -103,7 +104,7 @@ const filaDe = (o: OrdenCompra): FilaOrdenCompra => ({
 export const aOrden = (orden: OrdenCompraApi): OrdenCompra => ({
   id: orden.codigo,
   proveedorId: orden.proveedorId,
-  fecha: orden.fechaEmision.slice(0, 10),
+  fecha: diaDelNegocio(orden.fechaEmision),
   estado: ESTADO_UI[orden.estado],
   lineas: orden.lineas.map((l) => ({
     sku: l.sku,
@@ -117,7 +118,7 @@ export const aOrden = (orden: OrdenCompraApi): OrdenCompra => ({
 const aFila = (orden: OrdenCompraApi, nombres: Map<string, string>): FilaOrdenCompra => ({
   id: orden.codigo,
   proveedor: nombres.get(orden.proveedorId) ?? orden.proveedorId,
-  fecha: orden.fechaEmision.slice(0, 10),
+  fecha: diaDelNegocio(orden.fechaEmision),
   estado: ESTADO_UI[orden.estado],
   productos: orden.lineas.length,
   pedidas: orden.lineas.reduce((s, l) => s + l.cantidadComprada, 0),

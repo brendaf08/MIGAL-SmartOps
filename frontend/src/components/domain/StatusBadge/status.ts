@@ -39,6 +39,10 @@ export const STATUS = {
     Pendiente: ['warning', 'Pendiente de validación', 'alert-triangle'],
     Validada: ['success', 'Validada', 'status-ok'],
   },
+  movimiento: {
+    Entrada: ['success', 'Entrada', 'arrow-down'],
+    Salida: ['brand', 'Salida', 'arrow-up'],
+  },
   documento: {
     Pendiente: ['neutral', 'Pendiente', 'clock'],
     Procesado_OCR: ['info', 'Procesado por OCR', 'info'],

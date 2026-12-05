@@ -110,6 +110,7 @@ public class InventarioController {
 			@RequestParam(required = false) String recepcionId,
 			@RequestParam(required = false) String guiaId,
 			@RequestParam(required = false) String movimientoIds,
+			@RequestParam(required = false) String orden,
 			@RequestParam(defaultValue = "1") @Min(1) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int pageSize) {
 		Long idRecepcion = recepcionId == null ? null : Identificadores.numero(recepcionId);
@@ -117,7 +118,7 @@ public class InventarioController {
 		List<Long> idsMovimiento = movimientoIds == null || movimientoIds.isBlank() ? null
 				: java.util.Arrays.stream(movimientoIds.split(",")).map(String::trim).map(Identificadores::numero).toList();
 		return PaginaDto.de(consultas.kardex(q, sku, ubicacionId, tipoOperacion, origen, desde, hasta, idRecepcion, idGuia,
-				idsMovimiento, page, pageSize),
+				idsMovimiento, orden, page, pageSize),
 				MovimientoKardexDto::de);
 	}
 

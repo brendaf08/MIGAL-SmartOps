@@ -20,10 +20,6 @@
   min-width: 120px;
 }
 
-.pager {
-  margin-top: var(--space-3);
-}
-
 /* Teléfono: búsqueda y pestañas a ancho completo. */
 @mixin smaller-than $mantine-breakpoint-sm {
   .toolbar > *,

@@ -1,3 +1,8 @@
+/* Separación respecto de la tabla, igual en todos los listados paginados. */
+.root {
+  margin-top: var(--space-4);
+}
+
 /* Números de página: 44 px en pantallas táctiles y 48 px en tablet. */
 @media (pointer: coarse) {
   .control {

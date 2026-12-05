@@ -25,7 +25,7 @@ export function Pagination({ page, total, pageSize = 20, onChange }: PaginationP
   const to = Math.min(page * pageSize, total);
 
   return (
-    <Group justify="space-between" wrap="nowrap">
+    <Group className={classes.root} justify="space-between" wrap="nowrap">
       <Text c="dimmed" visibleFrom="sm">
         Mostrando {formatNumber(from)}–{formatNumber(to)} de {formatNumber(total)}
       </Text>

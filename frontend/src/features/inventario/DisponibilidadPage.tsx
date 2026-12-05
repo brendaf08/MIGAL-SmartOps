@@ -164,14 +164,12 @@ export function DisponibilidadPage() {
               />
             }
           />
-          <div className={classes.pager}>
-            <Pagination
-              page={page}
-              total={data?.total ?? 0}
-              pageSize={PAGE_SIZE}
-              onChange={setPage}
-            />
-          </div>
+          <Pagination
+            page={page}
+            total={data?.total ?? 0}
+            pageSize={PAGE_SIZE}
+            onChange={setPage}
+          />
         </>
       )}
       <ProductoDetalle producto={selected} onClose={() => setSelected(null)} />

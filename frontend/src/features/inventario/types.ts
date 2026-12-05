@@ -41,6 +41,8 @@ export interface Movimiento {
   /** Identificador técnico opaco del movimiento. */
   id: string;
   fecha: string;
+  /** Hora `hh:mm` del registro en la zona del negocio. */
+  hora?: string;
   sku: string;
   producto: string;
   tipo: 'Entrada' | 'Salida';

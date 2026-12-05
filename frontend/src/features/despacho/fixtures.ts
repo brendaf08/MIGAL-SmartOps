@@ -4,6 +4,7 @@ import type { OrdenDespacho } from './types';
 export const ORDENES: OrdenDespacho[] = [
   {
     id: 'D-0031',
+    fecha: '2026-11-05',
     venta: 'V-0038',
     cliente: 'Constructora Los Andes S.A.C.',
     estado: 'Emitida',
@@ -20,6 +21,7 @@ export const ORDENES: OrdenDespacho[] = [
   },
   {
     id: 'D-0030',
+    fecha: '2026-11-04',
     venta: 'V-0036',
     cliente: 'Ferrocentro Quispe E.I.R.L.',
     estado: 'Emitida',
@@ -30,6 +32,7 @@ export const ORDENES: OrdenDespacho[] = [
   },
   {
     id: 'D-0029',
+    fecha: '2026-10-30',
     venta: 'V-0035',
     cliente: 'Obras Sur S.A.',
     estado: 'Entregada',

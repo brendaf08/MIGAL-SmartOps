@@ -14,6 +14,14 @@ export const formatNumber = (n: number, digits = 0) =>
 export const diaDelNegocio = (marca: string) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date(marca));
 
+/** Hora `hh:mm` (24 horas) de una marca de tiempo en la zona horaria del negocio. */
+export const horaDelNegocio = (marca: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Lima',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(marca));
+
 /** Importe en soles: `S/ 1,250.00`. */
 export const formatCurrency = (n: number) => `S/\u00A0${formatNumber(n, 2)}`;
 

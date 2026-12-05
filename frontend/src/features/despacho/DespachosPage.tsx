@@ -1,4 +1,4 @@
-import { Button, Text, TextInput } from '@mantine/core';
+import { Box, Button, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,6 +27,9 @@ import {
 } from './ordenes/api';
 import { usePermisos } from '@/features/seguridad/permisos';
 import type { EstadoGuia, OrdenDespacho } from './types';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
+import { useRangoFechas } from '@/components/ui/ListToolbar/useRangoFechas';
+import { ordenar, porFecha, porTexto, type Criterio, type Orden } from '@/lib/ordenar';
 
 /**
  * Pestañas del listado: cada una agrupa las órdenes de un estado de la guía. El estado `Preparacion` pertenece al modelo
@@ -44,10 +47,27 @@ const schemaMotivo = z.object({
 
 const FORMULARIO_REIMPRESION = 'formulario-reimpresion';
 
+const CRITERIOS_ORDENES: Criterio<OrdenDespacho>[] = [
+  porFecha('fecha', (o) => o.fecha ?? ''),
+  porTexto('cliente', 'Cliente', (o) => o.cliente),
+  porTexto('id', 'Orden', (o) => o.id),
+];
+
+const CRITERIOS_VENTAS: Criterio<VentaParaOrden>[] = [
+  porFecha('fecha', (v) => v.venta.fecha),
+  porTexto('cliente', 'Cliente', (v) => v.cliente),
+];
+
 const columnsOrdenes: Column<OrdenDespacho>[] = [
-  { key: 'id', header: 'Orden', mono: true, primary: true },
+  { key: 'id', header: 'Orden', mono: true, primary: true, sortable: true },
+  {
+    key: 'fecha',
+    header: 'Fecha',
+    sortable: true,
+    render: (o) => (o.fecha ? formatDate(o.fecha) : '—'),
+  },
   { key: 'venta', header: 'Venta', mono: true },
-  { key: 'cliente', header: 'Cliente' },
+  { key: 'cliente', header: 'Cliente', sortable: true },
   { key: 'entrega', header: 'Entrega', phone: false },
   {
     key: 'productos',
@@ -78,6 +98,11 @@ export function DespachosPage() {
   const queryClient = useQueryClient();
   const [pestana, setPestana] = useState(PESTANAS[0]!.value);
   const [busqueda, setBusqueda] = useState('');
+  const [orden, setOrden] = useState<Orden>({ key: 'fecha', dir: 'desc' });
+  const rango = useRangoFechas();
+  const [busquedaVenta, setBusquedaVenta] = useState('');
+  const [ordenVentas, setOrdenVentas] = useState<Orden>({ key: 'fecha', dir: 'desc' });
+  const rangoVentas = useRangoFechas();
   /** Venta elegida para generar su orden o reimprimir la existente. */
   const [seleccion, setSeleccion] = useState<VentaParaOrden | null>(null);
 
@@ -91,10 +116,27 @@ export function DespachosPage() {
   const todas = ordenes.data ?? [];
   const pestanaActiva = PESTANAS.find((p) => p.value === pestana) ?? PESTANAS[0]!;
   const termino = busqueda.trim().toLowerCase();
-  const visibles = todas.filter(
+  const filtradas = todas.filter(
     (o) =>
       o.estado === pestanaActiva.estado &&
+      rango.incluye(o.fecha) &&
       (!termino || [o.id, o.venta, o.cliente].some((t) => t.toLowerCase().includes(termino))),
+  );
+  const visibles = ordenar(filtradas, orden, CRITERIOS_ORDENES);
+
+  const terminoVenta = busquedaVenta.trim().toLowerCase();
+  // El servidor entrega primero la venta más antigua; se invierte para partir de lo más reciente.
+  const ventasVisibles = ordenar(
+    [...(ventas.data ?? [])]
+      .reverse()
+      .filter(
+        (v) =>
+          rangoVentas.incluye(v.venta.fecha) &&
+          (!terminoVenta ||
+            [v.venta.id, v.cliente].some((t) => t.toLowerCase().includes(terminoVenta))),
+      ),
+    ordenVentas,
+    CRITERIOS_VENTAS,
   );
 
   const cerrarSeleccion = () => {
@@ -142,8 +184,14 @@ export function DespachosPage() {
 
   const columnsVentas: Column<VentaParaOrden>[] = [
     { key: 'venta', header: 'Venta', mono: true, primary: true, render: (v) => v.venta.id },
-    { key: 'cliente', header: 'Cliente', render: (v) => v.cliente },
-    { key: 'fecha', header: 'Fecha', phone: false, render: (v) => formatDate(v.venta.fecha) },
+    { key: 'cliente', header: 'Cliente', sortable: true, render: (v) => v.cliente },
+    {
+      key: 'fecha',
+      header: 'Fecha',
+      sortable: true,
+      phone: false,
+      render: (v) => formatDate(v.venta.fecha),
+    },
     {
       key: 'orden',
       header: 'Orden',
@@ -188,12 +236,23 @@ export function DespachosPage() {
         }))}
       />
       <div role="tabpanel" aria-label={pestanaActiva.label}>
-        <SearchInput
-          aria-label="Buscar por orden, venta o cliente"
-          placeholder="Buscar por orden, venta o cliente"
-          value={busqueda}
-          onChange={setBusqueda}
-          mb="md"
+        <ListToolbar
+          fijos={
+            <SearchInput
+              label="Buscar"
+              aria-label="Buscar por orden, venta o cliente"
+              placeholder="Número o cliente"
+              value={busqueda}
+              onChange={setBusqueda}
+            />
+          }
+          campos={rango.campos}
+          activos={rango.activos}
+          onLimpiar={rango.limpiar}
+          resumen={`${visibles.length} órdenes con los filtros aplicados.`}
+          criterios={CRITERIOS_ORDENES}
+          orden={orden}
+          onOrden={setOrden}
         />
         <QueryTable
           query={{ data: visibles, isLoading: ordenes.isLoading, isError: ordenes.isError }}
@@ -201,19 +260,45 @@ export function DespachosPage() {
           caption={`Órdenes de despacho: ${pestanaActiva.label.toLowerCase()}`}
           columns={columnsOrdenes}
           rowKey="id"
+          sort={orden}
+          onSort={setOrden}
           onRowClick={(o) => void navigate(`/despachos/${o.id}`)}
         />
       </div>
 
-      <Card title="Ventas listas para generar orden" padded={false}>
-        <QueryTable
-          query={{ data: ventas.data, isLoading: ventas.isLoading, isError: ventas.isError }}
-          errorTitle="No se pudieron cargar las ventas"
-          caption="Ventas listas para generar orden de despacho"
-          columns={columnsVentas}
-          rowKey={(v) => v.venta.id}
-        />
-      </Card>
+      <Box mt="lg">
+        <Card title="Ventas listas para generar orden" padded={false}>
+          <Box px="md">
+            <ListToolbar
+              fijos={
+                <SearchInput
+                  label="Buscar"
+                  aria-label="Buscar venta por número o cliente"
+                  placeholder="Venta o cliente"
+                  value={busquedaVenta}
+                  onChange={setBusquedaVenta}
+                />
+              }
+              campos={rangoVentas.campos}
+              activos={rangoVentas.activos}
+              onLimpiar={rangoVentas.limpiar}
+              resumen={`${ventasVisibles.length} ventas con los filtros aplicados.`}
+              criterios={CRITERIOS_VENTAS}
+              orden={ordenVentas}
+              onOrden={setOrdenVentas}
+            />
+          </Box>
+          <QueryTable
+            query={{ data: ventasVisibles, isLoading: ventas.isLoading, isError: ventas.isError }}
+            sort={ordenVentas}
+            onSort={setOrdenVentas}
+            errorTitle="No se pudieron cargar las ventas"
+            caption="Ventas listas para generar orden de despacho"
+            columns={columnsVentas}
+            rowKey={(v) => v.venta.id}
+          />
+        </Card>
+      </Box>
 
       <GenerarOrdenModal
         venta={seleccion && !seleccion.orden ? seleccion : null}

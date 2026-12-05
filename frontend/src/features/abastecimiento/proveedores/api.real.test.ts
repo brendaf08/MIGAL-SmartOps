@@ -63,6 +63,7 @@ describe('proveedores con la API real', () => {
         condiciones: 'Pago a 30 días',
         skus: ['CEM-049'],
         estado: 'Inactivo',
+        registrado: '2026-02-10T10:20:00-05:00',
       },
     ]);
   });

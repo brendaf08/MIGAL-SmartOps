@@ -110,6 +110,7 @@ describe('clientes (API real)', () => {
         telefono: '987654321',
         correo: '',
         estado: 'Activo',
+        registrado: '2026-02-10T10:20:00-05:00',
       },
       {
         id: '58',
@@ -119,6 +120,7 @@ describe('clientes (API real)', () => {
         telefono: '',
         correo: '',
         estado: 'Inactivo',
+        registrado: '2026-02-10T10:20:00-05:00',
       },
     ]);
   });

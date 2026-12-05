@@ -1,4 +1,5 @@
 import type { CambioStock } from '@/components/domain/Constancia/Constancia';
+import { diaDelNegocio, horaDelNegocio } from '@/lib/format';
 import type { Movimiento, ProductoDisponibilidad } from './types';
 
 /** Existencia de un producto en una ubicación, según `ExistenciaUbicacion` del contrato de inventario. */
@@ -111,7 +112,8 @@ export const aMovimiento = (
   nombresUbicacion: Map<string, string>,
 ): Movimiento => ({
   id: dto.id,
-  fecha: dto.fechaHora.slice(0, 10),
+  fecha: diaDelNegocio(dto.fechaHora),
+  hora: horaDelNegocio(dto.fechaHora),
   sku: dto.sku,
   producto: dto.nombreProducto,
   tipo: dto.tipoOperacion === 'entrada' ? 'Entrada' : 'Salida',

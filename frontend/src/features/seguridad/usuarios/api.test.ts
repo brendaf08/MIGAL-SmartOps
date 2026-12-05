@@ -51,6 +51,7 @@ describe('usuarios, listado (rama de la API real)', () => {
       usuario: 'rquispe',
       rol: 'Vendedor',
       estado: 'Activo',
+      registrado: '2026-03-02T09:15:00-05:00',
     });
     expect(usuarios.at(-1)).toEqual({
       id: '101',
@@ -60,6 +61,7 @@ describe('usuarios, listado (rama de la API real)', () => {
       usuario: 'rquispe',
       rol: 'Almacenero',
       estado: 'Inactivo',
+      registrado: '2026-03-02T09:15:00-05:00',
     });
   });
 
@@ -108,6 +110,7 @@ describe('usuarios, revocación de acceso (rama de la API real)', () => {
       usuario: 'rquispe',
       rol: 'Almacenero',
       estado: 'Inactivo',
+      registrado: '2026-03-02T09:15:00-05:00',
     });
   });
 

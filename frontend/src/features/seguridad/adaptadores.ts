@@ -9,6 +9,7 @@ export interface UsuarioRegistradoDto {
   username: string;
   rol: string;
   estadoActivo: boolean;
+  fechaRegistro?: string;
 }
 
 /** El backend envía el rol en minúsculas (ADR-008); la interfaz lo muestra con inicial mayúscula. */
@@ -28,4 +29,5 @@ export const aUsuarioRegistro = (dto: UsuarioRegistradoDto): UsuarioRegistro => 
   usuario: dto.username,
   rol: rolDeApi(dto.rol),
   estado: dto.estadoActivo ? 'Activo' : 'Inactivo',
+  registrado: dto.fechaRegistro,
 });

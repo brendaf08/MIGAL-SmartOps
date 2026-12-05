@@ -14,6 +14,14 @@ afterEach(() => window.sessionStorage.clear());
 const contar = (predicado: (sku: string, categoria: string) => boolean) =>
   PRODUCTOS.filter((p) => predicado(p.sku, p.categoria)).length;
 
+/** Abre la hoja de filtros, elige una opción y vuelve a los resultados. */
+async function elegirFiltro(campo: string, opcion: string) {
+  await userEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
+  await userEvent.click(await screen.findByRole('combobox', { name: campo }));
+  await userEvent.click(await screen.findByRole('option', { name: opcion, hidden: true }));
+  await userEvent.click(screen.getByRole('button', { name: 'Ver resultados' }));
+}
+
 describe('Catálogo, lista', () => {
   it('muestra 20 productos por página y cambia de página', async () => {
     renderApp('/catalogo', 'Almacenero');
@@ -36,8 +44,7 @@ describe('Catálogo, lista', () => {
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(cemento + 1));
 
     await userEvent.clear(screen.getByRole('searchbox', { name: 'Buscar producto' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Filtrar por categoría' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Ladrillos', hidden: true }));
+    await elegirFiltro('Filtrar por categoría', 'Ladrillos');
     const ladrillos = contar((_, c) => c === 'Ladrillos');
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(ladrillos + 1));
   });
@@ -46,8 +53,7 @@ describe('Catálogo, lista', () => {
     renderApp('/catalogo', 'Almacenero');
     await screen.findByRole('table', { name: 'Catálogo de productos' });
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Filtrar por estado' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Inactivo', hidden: true }));
+    await elegirFiltro('Filtrar por estado', 'Inactivo');
 
     expect(await screen.findByText('Sin resultados')).toBeInTheDocument();
   });

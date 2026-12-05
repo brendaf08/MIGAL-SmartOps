@@ -69,6 +69,7 @@ export const registrarUsuario = (datos: DatosUsuario): Promise<UsuarioRegistro> 
           usuario: datos.usuario ?? '',
           rol: datos.rol,
           estado: 'Activo',
+          registrado: new Date().toISOString(),
         };
         USUARIOS_REGISTRO.push(nuevo);
         return { ...nuevo };

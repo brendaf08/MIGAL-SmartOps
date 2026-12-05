@@ -115,6 +115,7 @@ describe('movimientos manuales (rama de la API real)', () => {
       {
         id: '1208',
         fecha: '2026-11-07',
+        hora: '15:10',
         sku: 'CEM-001',
         producto: 'Cemento Sol tipo I, bolsa 42.5 kg',
         tipo: 'Salida',

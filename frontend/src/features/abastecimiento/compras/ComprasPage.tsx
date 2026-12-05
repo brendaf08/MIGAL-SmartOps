@@ -18,6 +18,9 @@ import { listarFaltantesVentas } from '@/features/inventario/api';
 import { agruparPorVenta } from './faltantes';
 import { FaltantesVentasPanel } from './FaltantesVentasPanel';
 import classes from './Compras.module.css';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
+import { useRangoFechas } from '@/components/ui/ListToolbar/useRangoFechas';
+import { ordenar, porCifra, porFecha, porTexto, type Criterio, type Orden } from '@/lib/ordenar';
 
 type Filtro = 'Todas' | FilaOrdenCompra['estado'] | 'Faltantes';
 
@@ -29,10 +32,22 @@ const FILTROS: { value: Filtro; label: string }[] = [
   { value: 'Faltantes', label: 'Faltantes de ventas' },
 ];
 
+const CRITERIOS: Criterio<FilaOrdenCompra>[] = [
+  porFecha('fecha', (o) => o.fecha),
+  porTexto('proveedor', 'Proveedor', (o) => o.proveedor),
+  porCifra('total', 'Total', (o) => o.total),
+];
+
 const columns: Column<FilaOrdenCompra>[] = [
   { key: 'id', header: 'Orden', mono: true, primary: true },
-  { key: 'proveedor', header: 'Proveedor' },
-  { key: 'fecha', header: 'Fecha', phone: false, render: (o) => formatDate(o.fecha) },
+  { key: 'proveedor', header: 'Proveedor', sortable: true },
+  {
+    key: 'fecha',
+    header: 'Fecha',
+    sortable: true,
+    phone: false,
+    render: (o) => formatDate(o.fecha),
+  },
   {
     key: 'productos',
     header: 'Productos',
@@ -57,7 +72,13 @@ const columns: Column<FilaOrdenCompra>[] = [
       </div>
     ),
   },
-  { key: 'total', header: 'Total', numeric: true, render: (o) => formatCurrency(o.total) },
+  {
+    key: 'total',
+    header: 'Total',
+    sortable: true,
+    numeric: true,
+    render: (o) => formatCurrency(o.total),
+  },
   {
     key: 'estado',
     header: 'Estado',
@@ -72,18 +93,22 @@ export function ComprasPage() {
   const query = useQuery({ queryKey: ['ordenes-compra'], queryFn: listarOrdenesCompra });
   const [filtro, setFiltro] = useState<Filtro>('Todas');
   const [busqueda, setBusqueda] = useState('');
+  const [orden, setOrden] = useState<Orden>({ key: 'fecha', dir: 'desc' });
+  const rango = useRangoFechas();
   const faltantes = useQuery({ queryKey: ['faltantes-ventas'], queryFn: listarFaltantesVentas });
   const ventasConFaltantes = agruparPorVenta(faltantes.data ?? [], 'todas', hoyIso()).length;
 
   const todas = query.data ?? [];
   const termino = busqueda.trim().toLocaleLowerCase('es-PE');
-  const visibles = todas.filter(
+  const filtradas = todas.filter(
     (o) =>
       (filtro === 'Todas' || o.estado === filtro) &&
+      rango.incluye(o.fecha) &&
       (!termino ||
         o.id.toLocaleLowerCase('es-PE').includes(termino) ||
         o.proveedor.toLocaleLowerCase('es-PE').includes(termino)),
   );
+  const visibles = ordenar(filtradas, orden, CRITERIOS);
   const conteo = (estado: Filtro) =>
     estado === 'Faltantes'
       ? ventasConFaltantes
@@ -117,20 +142,32 @@ export function ComprasPage() {
         <FaltantesVentasPanel />
       ) : (
         <>
-          <div className={classes.busqueda}>
-            <SearchInput
-              aria-label="Buscar orden o proveedor"
-              placeholder="Buscar por orden o proveedor"
-              value={busqueda}
-              onChange={setBusqueda}
-            />
-          </div>
+          <ListToolbar
+            fijos={
+              <SearchInput
+                label="Buscar"
+                aria-label="Buscar orden o proveedor"
+                placeholder="Orden o proveedor"
+                value={busqueda}
+                onChange={setBusqueda}
+              />
+            }
+            campos={rango.campos}
+            activos={rango.activos}
+            onLimpiar={rango.limpiar}
+            resumen={`${visibles.length} órdenes con los filtros aplicados.`}
+            criterios={CRITERIOS}
+            orden={orden}
+            onOrden={setOrden}
+          />
           <QueryTable
             query={{ ...query, data: visibles }}
             errorTitle="No se pudieron cargar las órdenes de compra"
             caption="Órdenes de compra"
             columns={columns}
             rowKey="id"
+            sort={orden}
+            onSort={setOrden}
             empty={<p>No hay órdenes que coincidan con el filtro.</p>}
             onRowClick={(o) => void navigate(`/compras/${o.id}`)}
           />

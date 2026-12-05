@@ -95,6 +95,7 @@ describe('despacho (API real)', () => {
         venta: 'V-0038',
         cliente: 'Constructora Los Andes S.A.C.',
         estado: 'Emitida',
+        fecha: '2026-11-06',
         entrega: 'Completa',
         tipoEntrega: 'envio',
         direccion: expect.any(String),

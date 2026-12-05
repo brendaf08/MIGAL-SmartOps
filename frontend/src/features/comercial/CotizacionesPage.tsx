@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text } from '@mantine/core';
+import { Button, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -15,6 +15,9 @@ import { listarCotizaciones } from './api';
 import { diasEntre, hoyIso, totales } from './calculos';
 import type { Cotizacion, EstadoCotizacion } from './types';
 import { usePermisos } from '@/features/seguridad/permisos';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
+import { useRangoFechas } from '@/components/ui/ListToolbar/useRangoFechas';
+import { ordenar, porCifra, porFecha, porTexto, type Criterio, type Orden } from '@/lib/ordenar';
 
 type Filtro = 'todas' | EstadoCotizacion;
 
@@ -33,18 +36,40 @@ function Vencimiento({ cotizacion }: { cotizacion: Cotizacion }) {
   );
 }
 
+const nombreCliente = (c: Cotizacion) => c.cliente?.nombre ?? 'Sin cliente';
+
+const CRITERIOS: Criterio<Cotizacion>[] = [
+  porFecha('emision', (c) => c.emision),
+  {
+    key: 'vencimiento',
+    asc: 'Vencimiento: el más próximo',
+    desc: 'Vencimiento: el más lejano',
+    valor: (c) => c.vencimiento,
+  },
+  porTexto('cliente', 'Cliente', nombreCliente),
+  porCifra('total', 'Total', (c) => totales(c).total),
+];
+
 const columns: Column<Cotizacion>[] = [
   { key: 'id', header: 'Número', mono: true, primary: true },
-  { key: 'cliente', header: 'Cliente', render: (c) => c.cliente?.nombre ?? 'Sin cliente' },
-  { key: 'emision', header: 'Fecha', phone: false, render: (c) => formatDate(c.emision) },
+  { key: 'cliente', header: 'Cliente', sortable: true, render: nombreCliente },
+  {
+    key: 'emision',
+    header: 'Fecha',
+    sortable: true,
+    phone: false,
+    render: (c) => formatDate(c.emision),
+  },
   {
     key: 'vencimiento',
     header: 'Vence',
+    sortable: true,
     render: (c) => <Vencimiento cotizacion={c} />,
   },
   {
     key: 'total',
     header: 'Total',
+    sortable: true,
     numeric: true,
     render: (c) => formatCurrency(totales(c).total),
   },
@@ -71,16 +96,20 @@ export function CotizacionesPage() {
   const query = useQuery({ queryKey: ['cotizaciones'], queryFn: listarCotizaciones });
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [busqueda, setBusqueda] = useState('');
+  const [orden, setOrden] = useState<Orden>({ key: 'emision', dir: 'desc' });
+  const rango = useRangoFechas();
 
   const todas = query.data ?? [];
   const texto = busqueda.trim().toLowerCase();
-  const visibles = todas.filter(
+  const filtradas = todas.filter(
     (c) =>
       (filtro === 'todas' || c.estado === filtro) &&
+      rango.incluye(c.emision) &&
       (!texto ||
         c.id.toLowerCase().includes(texto) ||
-        (c.cliente?.nombre ?? 'Sin cliente').toLowerCase().includes(texto)),
+        nombreCliente(c).toLowerCase().includes(texto)),
   );
+  const visibles = ordenar(filtradas, orden, CRITERIOS);
 
   const registra = puede('registrarCotizacion');
   const nuevaCotizacion = () => void navigate('/cotizaciones/nueva');
@@ -114,6 +143,7 @@ export function CotizacionesPage() {
             onClick={() => {
               setFiltro('todas');
               setBusqueda('');
+              rango.limpiar();
             }}
           >
             Quitar filtros
@@ -135,28 +165,36 @@ export function CotizacionesPage() {
           )
         }
       />
-      <Stack gap="md">
-        <Group justify="space-between" align="flex-end">
-          <Tabs
-            aria-label="Filtrar cotizaciones por estado"
-            value={filtro}
-            onChange={(v) => setFiltro(v as Filtro)}
-            items={FILTROS.map(({ value, label }) => ({
-              value,
-              label,
-              count:
-                value === 'todas' ? todas.length : todas.filter((c) => c.estado === value).length,
-            }))}
-          />
-          <SearchInput
-            aria-label="Buscar por número o cliente"
-            placeholder="Buscar por número o cliente"
-            value={busqueda}
-            onChange={setBusqueda}
-            w={{ base: '100%', sm: 320 }}
-            maw="100%"
-          />
-        </Group>
+      <Stack gap={0}>
+        <Tabs
+          aria-label="Filtrar cotizaciones por estado"
+          value={filtro}
+          onChange={(v) => setFiltro(v as Filtro)}
+          items={FILTROS.map(({ value, label }) => ({
+            value,
+            label,
+            count:
+              value === 'todas' ? todas.length : todas.filter((c) => c.estado === value).length,
+          }))}
+        />
+        <ListToolbar
+          fijos={
+            <SearchInput
+              label="Buscar"
+              aria-label="Buscar por número o cliente"
+              placeholder="Número o cliente"
+              value={busqueda}
+              onChange={setBusqueda}
+            />
+          }
+          campos={rango.campos}
+          activos={rango.activos}
+          onLimpiar={rango.limpiar}
+          resumen={`${visibles.length} cotizaciones con los filtros aplicados.`}
+          criterios={CRITERIOS}
+          orden={orden}
+          onOrden={setOrden}
+        />
         <div role="tabpanel">
           <QueryTable
             query={{ data: visibles, isLoading: query.isLoading, isError: query.isError }}
@@ -165,6 +203,8 @@ export function CotizacionesPage() {
             columns={columns}
             rowKey="id"
             empty={vacio}
+            sort={orden}
+            onSort={setOrden}
             onRowClick={(c) => void navigate(`/cotizaciones/${c.id}`)}
           />
         </div>

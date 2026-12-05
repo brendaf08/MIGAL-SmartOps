@@ -3,6 +3,7 @@ import { mockRequest, type Page } from '@/api/mock';
 import { aDisponibilidad, type ProductoExistenciasDto } from '@/features/inventario/adaptadores';
 import { PRODUCTOS } from '@/features/inventario/fixtures';
 import type { ProductoDisponibilidad } from '@/features/inventario/types';
+import { ordenar, porFecha, porTexto, type Criterio, type Orden } from '@/lib/ordenar';
 
 export type EstadoProducto = 'Activo' | 'Inactivo';
 
@@ -29,7 +30,23 @@ export interface ConsultaCatalogo {
   estado: EstadoProducto | '';
   page: number;
   pageSize: number;
+  /** Criterio `campo:sentido` del contrato; por omisión, lo registrado más recientemente. */
+  orden?: Orden;
 }
+
+/** Criterios del catálogo; las claves son las que admite el parámetro `orden` de la API. */
+export const CRITERIOS_CATALOGO: Criterio[] = [
+  {
+    key: 'fechaRegistro',
+    primero: 'desc',
+    desc: 'Más recientes primero',
+    asc: 'Más antiguos primero',
+  },
+  { key: 'nombreOficial', asc: 'Producto: A a Z', desc: 'Producto: Z a A' },
+  { key: 'sku', asc: 'SKU: A a Z', desc: 'SKU: Z a A' },
+];
+
+export const ORDEN_CATALOGO: Orden = { key: 'fechaRegistro', dir: 'desc' };
 
 /** Error de negocio: el SKU ya existe en el catálogo (flujo alternativo 1.1 de CU-03). */
 export class SkuDuplicadoError extends Error {
@@ -40,7 +57,10 @@ export class SkuDuplicadoError extends Error {
 }
 
 /** Datos que el catálogo conserva fuera de `PRODUCTOS` (descripción y estado), por SKU. */
-const DATOS_EXTRA = new Map<string, { descripcion: string; estado: EstadoProducto }>();
+const DATOS_EXTRA = new Map<
+  string,
+  { descripcion: string; estado: EstadoProducto; registrado?: number }
+>();
 
 const extraDe = (sku: string) =>
   DATOS_EXTRA.get(sku) ?? { descripcion: '', estado: 'Activo' as const };
@@ -130,6 +150,7 @@ const buscarCatalogoReal = async (consulta: ConsultaCatalogo): Promise<Page<Prod
     q: consulta.q.trim(),
     idCategoria,
     estadoActivo: consulta.estado === '' ? undefined : consulta.estado === 'Activo',
+    orden: `${(consulta.orden ?? ORDEN_CATALOGO).key}:${(consulta.orden ?? ORDEN_CATALOGO).dir}`,
     page: consulta.page,
     pageSize: consulta.pageSize,
   });
@@ -193,11 +214,21 @@ export const buscarCatalogo = (consulta: ConsultaCatalogo): Promise<Page<Product
     ? buscarCatalogoReal(consulta)
     : mockRequest<Page<ProductoCatalogo>>(() => {
         const term = consulta.q.trim().toLowerCase();
-        const filtrados = PRODUCTOS.map(aCatalogo).filter(
-          (p) =>
-            (!term || `${p.sku} ${p.nombre}`.toLowerCase().includes(term)) &&
-            (!consulta.categoria || p.categoria === consulta.categoria) &&
-            (!consulta.estado || p.estado === consulta.estado),
+        const orden = consulta.orden ?? ORDEN_CATALOGO;
+        const filtrados = ordenar(
+          PRODUCTOS.map(aCatalogo).filter(
+            (p) =>
+              (!term || `${p.sku} ${p.nombre}`.toLowerCase().includes(term)) &&
+              (!consulta.categoria || p.categoria === consulta.categoria) &&
+              (!consulta.estado || p.estado === consulta.estado),
+          ),
+          orden,
+          // Solo lo registrado en la sesión tiene fecha; los datos de prueba conservan su orden.
+          [
+            porFecha('fechaRegistro', (p) => DATOS_EXTRA.get(p.sku)?.registrado ?? 0),
+            porTexto('nombreOficial', 'Producto', (p) => p.nombre),
+            porTexto('sku', 'SKU', (p) => p.sku),
+          ],
         );
         const inicio = (consulta.page - 1) * consulta.pageSize;
         return {
@@ -260,7 +291,11 @@ export const registrarProducto = (datos: DatosProducto): Promise<ProductoCatalog
           precio: datos.precioReferencial,
           minimo: datos.minimo,
         });
-        DATOS_EXTRA.set(datos.sku, { descripcion: datos.descripcion, estado: datos.estado });
+        DATOS_EXTRA.set(datos.sku, {
+          descripcion: datos.descripcion,
+          estado: datos.estado,
+          registrado: Date.now(),
+        });
         return aCatalogo(PRODUCTOS[PRODUCTOS.length - 1]!);
       });
 

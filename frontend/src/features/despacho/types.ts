@@ -24,6 +24,8 @@ export interface OrdenDespacho {
   venta: string;
   cliente: string;
   estado: EstadoGuia;
+  /** Día de emisión de la guía, `aaaa-mm-dd`. */
+  fecha?: string;
   entrega: 'Completa' | 'Parcial';
   /** Envío a una dirección o retiro en tienda (venta de mostrador). Sin dato se trata como envío. */
   tipoEntrega?: TipoEntrega;

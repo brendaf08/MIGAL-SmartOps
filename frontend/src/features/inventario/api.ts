@@ -18,6 +18,7 @@ import type {
   ProductoDisponibilidad,
   RespuestaDisponibilidad,
 } from './types';
+import { ordenar, type Criterio, type Orden } from '@/lib/ordenar';
 
 const enAlerta = (nivel: string) => nivel !== 'Normal';
 
@@ -161,6 +162,27 @@ const listarMovimientosFiltradosReal = async (filtros: FiltrosKardex): Promise<M
   return movimientos.map((m) => aMovimiento(m, nombres));
 };
 
+/** Criterios del Kardex; las claves son las que admite el parámetro `orden` de la API. */
+export const CRITERIOS_KARDEX: Criterio<Movimiento>[] = [
+  {
+    key: 'fecha',
+    primero: 'desc',
+    desc: 'Más recientes primero',
+    asc: 'Más antiguos primero',
+    valor: (m) => `${m.fecha} ${m.hora ?? ''}`,
+  },
+  { key: 'sku', asc: 'SKU: A a Z', desc: 'SKU: Z a A', valor: (m) => m.sku },
+  {
+    key: 'cantidad',
+    primero: 'desc',
+    desc: 'Cantidad: de mayor a menor',
+    asc: 'Cantidad: de menor a mayor',
+    valor: (m) => m.cantidad,
+  },
+];
+
+export const ORDEN_KARDEX: Orden = { key: 'fecha', dir: 'desc' };
+
 /** Página del Kardex con el total de movimientos que cumplen los filtros. */
 export interface PaginaKardex {
   items: Movimiento[];
@@ -175,9 +197,10 @@ export const consultarKardex = async (
   filtros: FiltrosKardex,
   page: number,
   pageSize: number,
+  orden: Orden = ORDEN_KARDEX,
 ): Promise<PaginaKardex> => {
   if (!API_REAL) {
-    const todos = await listarMovimientosFiltrados(filtros);
+    const todos = ordenar(await listarMovimientosFiltrados(filtros), orden, CRITERIOS_KARDEX);
     return { items: todos.slice((page - 1) * pageSize, page * pageSize), total: todos.length };
   }
   const almacenes = await listarAlmacenes();
@@ -194,6 +217,7 @@ export const consultarKardex = async (
     recepcionId: filtros.recepcionId || undefined,
     guiaId: filtros.guiaId || undefined,
     movimientoIds: filtros.movimientoIds || undefined,
+    orden: `${orden.key}:${orden.dir}`,
     page,
     pageSize,
   });

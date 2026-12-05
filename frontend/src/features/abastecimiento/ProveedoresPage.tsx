@@ -1,4 +1,4 @@
-import { Button, Group } from '@mantine/core';
+import { Button } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -13,6 +13,10 @@ import { Tabs } from '@/components/ui/Tabs/Tabs';
 import { formatNumber } from '@/lib/format';
 import { listarProveedores } from './proveedores/api';
 import type { Proveedor } from './tipos';
+import { ListToolbar } from '@/components/ui/ListToolbar/ListToolbar';
+import { useRangoFechas } from '@/components/ui/ListToolbar/useRangoFechas';
+import { diaDelNegocio } from '@/lib/format';
+import { instante, ordenar, porFecha, porTexto, type Criterio, type Orden } from '@/lib/ordenar';
 
 type Vista = 'todos' | 'activos' | 'inactivos';
 
@@ -22,9 +26,15 @@ const ESTADO_POR_VISTA: Record<Vista, Proveedor['estado'] | undefined> = {
   inactivos: 'Inactivo',
 };
 
+const CRITERIOS: Criterio<Proveedor>[] = [
+  porFecha('registrado', (p) => instante(p.registrado)),
+  porTexto('razonSocial', 'Razón social', (p) => p.razonSocial),
+  porTexto('ruc', 'RUC', (p) => p.ruc),
+];
+
 const columns: Column<Proveedor>[] = [
-  { key: 'razonSocial', header: 'Razón social', primary: true },
-  { key: 'ruc', header: 'RUC', mono: true },
+  { key: 'razonSocial', header: 'Razón social', primary: true, sortable: true },
+  { key: 'ruc', header: 'RUC', mono: true, sortable: true },
   { key: 'contacto', header: 'Contacto' },
   {
     key: 'skus',
@@ -51,6 +61,15 @@ export function ProveedoresPage() {
     queryKey: ['proveedores', debouncedQ, estado],
     queryFn: () => listarProveedores({ q: debouncedQ, estado }),
   });
+  const [orden, setOrden] = useState<Orden>({ key: 'registrado', dir: 'desc' });
+  const rango = useRangoFechas();
+  const filas = ordenar(
+    (query.data ?? []).filter((p) =>
+      rango.incluye(p.registrado ? diaDelNegocio(p.registrado) : undefined),
+    ),
+    orden,
+    CRITERIOS,
+  );
 
   return (
     <>
@@ -66,29 +85,39 @@ export function ProveedoresPage() {
           </Button>
         }
       />
-      <Group justify="space-between" align="flex-end" gap="md" mb="sm">
-        <Tabs
-          aria-label="Filtrar por estado"
-          value={vista}
-          onChange={(v) => setVista(v as Vista)}
-          items={[
-            { value: 'todos', label: 'Todos' },
-            { value: 'activos', label: 'Activos' },
-            { value: 'inactivos', label: 'Inactivos' },
-          ]}
-        />
-        <SearchInput
-          aria-label="Buscar proveedor"
-          placeholder="Razón social o RUC"
-          value={q}
-          onChange={setQ}
-          w={{ base: '100%', sm: 320 }}
-          maw="100%"
-        />
-      </Group>
-      <div role="tabpanel" style={{ marginTop: 'var(--space-3)' }}>
+      <Tabs
+        aria-label="Filtrar por estado"
+        value={vista}
+        onChange={(v) => setVista(v as Vista)}
+        items={[
+          { value: 'todos', label: 'Todos' },
+          { value: 'activos', label: 'Activos' },
+          { value: 'inactivos', label: 'Inactivos' },
+        ]}
+      />
+      <ListToolbar
+        fijos={
+          <SearchInput
+            label="Buscar"
+            aria-label="Buscar proveedor"
+            placeholder="Razón social o RUC"
+            value={q}
+            onChange={setQ}
+          />
+        }
+        campos={rango.campos}
+        activos={rango.activos}
+        onLimpiar={rango.limpiar}
+        resumen={`${filas.length} proveedores con los filtros aplicados.`}
+        criterios={CRITERIOS}
+        orden={orden}
+        onOrden={setOrden}
+      />
+      <div role="tabpanel">
         <QueryTable
-          query={query}
+          query={{ ...query, data: filas }}
+          sort={orden}
+          onSort={setOrden}
           errorTitle="No se pudieron cargar los proveedores"
           caption="Proveedores"
           columns={columns}

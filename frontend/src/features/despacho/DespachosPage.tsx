@@ -28,10 +28,12 @@ import {
 import { usePermisos } from '@/features/seguridad/permisos';
 import type { EstadoGuia, OrdenDespacho } from './types';
 
-/** Pestañas del listado: cada una agrupa las órdenes de un estado de la guía. */
+/**
+ * Pestañas del listado: cada una agrupa las órdenes de un estado de la guía. El estado `Preparacion` pertenece al modelo
+ * de datos, pero ninguna operación lo asigna, por lo que no tiene pestaña.
+ */
 const PESTANAS: { value: string; label: string; estado: EstadoGuia }[] = [
   { value: 'pendientes', label: 'Pendientes de despacho', estado: 'Emitida' },
-  { value: 'preparacion', label: 'En preparación', estado: 'Preparacion' },
   { value: 'confirmada', label: 'Salida confirmada', estado: 'SalidaConfirmada' },
   { value: 'entregadas', label: 'Entregadas', estado: 'Entregada' },
 ];
